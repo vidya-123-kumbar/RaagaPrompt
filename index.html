@@ -259,53 +259,6 @@
       color: #bae6fd;
     }
 
-    /* Reference Table */
-    .reference-header {
-      font-size: 1.1rem;
-      font-weight: 600;
-      color: var(--accent-gold);
-      margin-bottom: 0.75rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-    }
-
-    th, td {
-      padding: 0.75rem;
-      text-align: left;
-      border-bottom: 1px solid var(--card-border);
-    }
-
-    th {
-      color: var(--text-muted);
-      font-weight: 600;
-      text-transform: uppercase;
-      font-size: 0.75rem;
-      letter-spacing: 0.05em;
-    }
-
-    td.raga-name {
-      font-weight: 600;
-      color: #fff;
-      text-transform: capitalize;
-    }
-
-    .emotion-tag {
-      display: inline-block;
-      background: rgba(255, 255, 255, 0.06);
-      padding: 0.2rem 0.5rem;
-      border-radius: 4px;
-      font-size: 0.8rem;
-      margin-right: 0.35rem;
-      margin-bottom: 0.2rem;
-    }
-
     .loader {
       display: none;
       text-align: center;
@@ -343,6 +296,7 @@
           <span class="chip" onclick="setPrompt('I am stressed, play raga Yaman to feel calm')">Yaman (Peaceful)</span>
           <span class="chip" onclick="setPrompt('I am happy, play Bhoop for joyful mood')">Bhoop (Happy)</span>
           <span class="chip" onclick="setPrompt('Feeling restless, play Bhairav for serious contemplation')">Bhairav (Serious)</span>
+          <span class="chip" onclick="setPrompt('I am sad, make me romantic using Madhuvanti')">Madhuvanti (Romantic)</span>
           <span class="chip" onclick="setPrompt('I am heartbroken and crying, play Madhuvanti to express my sadness')">Madhuvanti (Sad)</span>
           <span class="chip" onclick="setPrompt('Feeling tired, play Shudh Sarang for energetic vibe')">Shudh Sarang (Energetic)</span>
           <span class="chip" onclick="setPrompt('I am sad, make me happy using Madhuvanti')">Madhuvanti + Happy (Mismatch)</span>
@@ -389,67 +343,6 @@
       <audio id="audioPlayer" controls autoplay preload="auto">
         Your browser does not support audio playback.
       </audio>
-    </div>
-
-    <!-- Reference Section: Supported Ragas & Emotions -->
-    <div class="card">
-      <div class="reference-header">
-        <span>&#9835;</span> Supported Ragas & Emotions Reference
-      </div>
-      <table id="referenceTable">
-        <thead>
-          <tr>
-            <th>Raga</th>
-            <th>Supported Target Emotions</th>
-            <th>Aliases Recognized</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td class="raga-name">Yaman</td>
-            <td>
-              <span class="emotion-tag">peaceful</span>
-              <span class="emotion-tag">romantic</span>
-              <span class="emotion-tag">devotional</span>
-            </td>
-            <td>yaman, ragaYaman</td>
-          </tr>
-          <tr>
-            <td class="raga-name">Bhupali</td>
-            <td>
-              <span class="emotion-tag">happy</span>
-              <span class="emotion-tag">peaceful</span>
-            </td>
-            <td>bhoop, bhoopali, bhupali, usingBhoop</td>
-          </tr>
-          <tr>
-            <td class="raga-name">Bhairav</td>
-            <td>
-              <span class="emotion-tag">devotional</span>
-              <span class="emotion-tag">serious</span>
-              <span class="emotion-tag">peaceful</span>
-            </td>
-            <td>bhairav, bhairava (NOT Bhairavi)</td>
-          </tr>
-          <tr>
-            <td class="raga-name">Madhuvanti</td>
-            <td>
-              <span class="emotion-tag">romantic</span>
-              <span class="emotion-tag">sad</span>
-            </td>
-            <td>madhuvanti</td>
-          </tr>
-          <tr>
-            <td class="raga-name">Shudh Sarang</td>
-            <td>
-              <span class="emotion-tag">happy</span>
-              <span class="emotion-tag">light</span>
-              <span class="emotion-tag">energetic</span>
-            </td>
-            <td>shudh sarang, shuddh sarang, shuddha sarang</td>
-          </tr>
-        </tbody>
-      </table>
     </div>
   </div>
 
