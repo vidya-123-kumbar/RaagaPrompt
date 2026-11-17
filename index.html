@@ -503,12 +503,13 @@
 
         <div class="suggestions">
           <span class="suggestion-label">Quick Prompts:</span>
-          <span class="chip" onclick="setPrompt('I am stressed, play raga Yaman to feel calm')">Yaman (Peaceful)</span>
-          <span class="chip" onclick="setPrompt('I am happy, play Bhoop for joyful mood')">Bhoop (Happy)</span>
-          <span class="chip" onclick="setPrompt('Feeling restless, play Bhairav for serious contemplation')">Bhairav (Serious)</span>
           <span class="chip" onclick="setPrompt('I am sad, make me romantic using Madhuvanti')">Madhuvanti (Romantic)</span>
           <span class="chip" onclick="setPrompt('make me happy using Shudh Sarang')">Shudh Sarang (Happy)</span>
-          <span class="chip" onclick="setPrompt('I am heartbroken and crying, play Madhuvanti to express my sadness')">Madhuvanti (Sad)</span>
+          <span class="chip" onclick="setPrompt('make me peaceful using Yaman')">Yaman (Peaceful)</span>
+          <span class="chip" onclick="setPrompt('make me devotional using Bhairav')">Bhairav (Devotional)</span>
+          <span class="chip" onclick="setPrompt('I am stressed, play raga Yaman to feel calm')">Yaman (Calm)</span>
+          <span class="chip" onclick="setPrompt('I am happy, play Bhoop for joyful mood')">Bhoop (Happy)</span>
+          <span class="chip" onclick="setPrompt('Feeling restless, play Bhairav for serious contemplation')">Bhairav (Serious)</span>
           <span class="chip" onclick="setPrompt('I am sad, make me happy using Madhuvanti')">Madhuvanti + Happy (Mismatch)</span>
           <span class="chip" onclick="setPrompt('play Bhairavi to feel peaceful')">Bhairavi (Unsupported)</span>
         </div>
@@ -617,6 +618,7 @@
     let waveformPeaks = [];
     let dynamicsData = [];
     let tempoData = [];
+    let isOverallLowConfidence = false;
     let isUserScrubbing = false;
 
     function setPrompt(text) {
@@ -680,8 +682,8 @@
           playerSection.style.display = 'flex';
           alertBox.style.display = 'none';
 
-          // Try Web Audio analysis
-          analyzeAndDisplayClip(streamUrl);
+          // Web Audio analysis
+          analyzeAndDisplayClip(streamUrl, data.raga_display || data.detected_raga, data.target_emotion);
 
           audioPlayer.play().then(() => {
             document.getElementById('playIcon').innerHTML = '&#10074;&#10074;';
@@ -705,7 +707,7 @@
       }
     }
 
-    async function analyzeAndDisplayClip(url) {
+    async function analyzeAndDisplayClip(url, ragaLabel, targetEmotionLabel) {
       const visualsContainer = document.getElementById('visualsContainer');
       const audioPlayer = document.getElementById('audioPlayer');
 
@@ -723,7 +725,7 @@
         currentAudioBuffer = await audioCtx.decodeAudioData(arrayBuf);
 
         // Process features from buffer
-        computeAudioVisuals(currentAudioBuffer);
+        computeAudioVisuals(currentAudioBuffer, ragaLabel, targetEmotionLabel);
 
         visualsContainer.style.display = 'flex';
         audioPlayer.style.display = 'none';
@@ -735,7 +737,7 @@
       }
     }
 
-    function computeAudioVisuals(buffer) {
+    function computeAudioVisuals(buffer, ragaLabel, targetEmotionLabel) {
       const sr = buffer.sampleRate;
       const duration = buffer.duration;
       const numChannels = buffer.numberOfChannels;
@@ -811,13 +813,14 @@
       }
       dynamicsData = dynTimes.map((t, i) => ({ time: t, value: smoothedRms[i] }));
 
-      // 3. TEMPO LINE
-      // Frame size ~23 ms (1024 samples at 44.1kHz), hop 512
+      // 3. TEMPO LINE WITH OCTAVE CORRECTION & CONFIDENCE
       const frameSize = 1024;
       const hopSize = 512;
       const numFrames = Math.floor((len - frameSize) / hopSize);
 
       let avgTempoVal = 100;
+      let windowDetails = [];
+
       if (numFrames > 1) {
         const frameEnergy = new Float32Array(numFrames);
         for (let f = 0; f < numFrames; f++) {
@@ -851,11 +854,17 @@
         const rawTempo = [];
         const tempoTimes = [];
         let lastBpm = 100.0;
+        let hasValidBpm = false;
+        let wIndex = 0;
 
         for (let startF = 0; startF + winEnvFrames <= numFrames; startF += hopEnvFrames) {
           const centerSec = (startF + winEnvFrames / 2) / fps;
           let bestPeak = -Infinity;
           let bestLag = -1;
+
+          const corrMap = {};
+          let sumCorr = 0;
+          let lagCount = 0;
 
           for (let lag = minLag; lag <= maxLag; lag++) {
             let corr = 0;
@@ -863,26 +872,110 @@
             for (let k = 0; k < limit; k++) {
               corr += onsetEnv[startF + k] * onsetEnv[startF + k + lag];
             }
+            corrMap[lag] = corr;
+            sumCorr += corr;
+            lagCount++;
+
             if (corr > bestPeak) {
               bestPeak = corr;
               bestLag = lag;
             }
           }
 
-          if (bestLag > 0 && bestPeak > 0) {
-            const bpm = 60.0 * fps / bestLag;
-            if (bpm >= 40 && bpm <= 180) {
-              lastBpm = bpm;
+          let initialBpm = (bestLag > 0 && bestPeak > 0) ? (60.0 * fps / bestLag) : lastBpm;
+          let currentBpm = initialBpm;
+
+          // 1. OCTAVE CORRECTION
+          // After finding the strongest autocorrelation peak for a window:
+          // if bpm > 110 and bpm/2 is within 40-180 and has an autocorrelation value at least 80% of peak, use bpm/2.
+          // If bpm < 55 and bpm*2 has at least 80% of peak value, use bpm*2.
+          if (bestPeak > 0) {
+            if (currentBpm > 110) {
+              const halfBpm = currentBpm / 2;
+              if (halfBpm >= 40 && halfBpm <= 180) {
+                const halfLag = Math.round(60.0 * fps / halfBpm);
+                let halfCorr = -Infinity;
+                for (let dl = -1; dl <= 1; dl++) {
+                  const l = halfLag + dl;
+                  if (corrMap[l] !== undefined && corrMap[l] > halfCorr) {
+                    halfCorr = corrMap[l];
+                  }
+                }
+                if (halfCorr >= 0.80 * bestPeak) {
+                  currentBpm = halfBpm;
+                }
+              }
+            } else if (currentBpm < 55) {
+              const doubleBpm = currentBpm * 2;
+              if (doubleBpm >= 40 && doubleBpm <= 180) {
+                const doubleLag = Math.round(60.0 * fps / doubleBpm);
+                let doubleCorr = -Infinity;
+                for (let dl = -1; dl <= 1; dl++) {
+                  const l = doubleLag + dl;
+                  if (corrMap[l] !== undefined && corrMap[l] > doubleCorr) {
+                    doubleCorr = corrMap[l];
+                  }
+                }
+                if (doubleCorr >= 0.80 * bestPeak) {
+                  currentBpm = doubleBpm;
+                }
+              }
             }
           }
-          rawTempo.push(lastBpm);
+
+          // 2. CONFIDENCE
+          // For each window compute confidence = peak value divided by mean autocorrelation over 40-180 BPM lags.
+          // If confidence is below 1.5, treat window as "no clear pulse": carry over previous value for line, but mark as low confidence.
+          const meanCorr = lagCount > 0 ? (sumCorr / lagCount) : 0;
+          const confidence = (meanCorr > 1e-9 && bestPeak > 0) ? (bestPeak / meanCorr) : 0;
+          const isLowConfidence = (confidence < 1.5);
+
+          let finalBpmForLine;
+          if (isLowConfidence) {
+            finalBpmForLine = hasValidBpm ? lastBpm : currentBpm;
+          } else {
+            finalBpmForLine = currentBpm;
+            lastBpm = currentBpm;
+            hasValidBpm = true;
+          }
+
+          rawTempo.push(finalBpmForLine);
           tempoTimes.push(centerSec);
+
+          windowDetails.push({
+            windowIndex: wIndex++,
+            timeSec: Number(centerSec.toFixed(1)),
+            initialBpm: Number(initialBpm.toFixed(1)),
+            correctedBpm: Number(currentBpm.toFixed(1)),
+            finalBpm: Number(finalBpmForLine.toFixed(1)),
+            peakVal: Number(bestPeak.toFixed(2)),
+            meanCorr: Number(meanCorr.toFixed(2)),
+            confidence: Number(confidence.toFixed(2)),
+            isLowConfidence
+          });
         }
 
         if (rawTempo.length === 0) {
           rawTempo.push(lastBpm);
           tempoTimes.push(duration / 2);
+          windowDetails.push({
+            windowIndex: 0,
+            timeSec: Number((duration / 2).toFixed(1)),
+            initialBpm: lastBpm,
+            correctedBpm: lastBpm,
+            finalBpm: lastBpm,
+            peakVal: 0,
+            meanCorr: 0,
+            confidence: 0,
+            isLowConfidence: true
+          });
         }
+
+        // 3. UI HONESTY
+        // If more than half the windows are low confidence, draw tempo line dashed and change chip to "Avg Tempo: ~X BPM (no clear pulse)"
+        const totalWindows = windowDetails.length;
+        const lowConfCount = windowDetails.filter(w => w.isLowConfidence).length;
+        isOverallLowConfidence = (lowConfCount > (totalWindows / 2));
 
         // Smooth tempo curve
         const smoothedTempo = [];
@@ -896,12 +989,34 @@
         tempoData = tempoTimes.map((t, i) => ({ time: t, bpm: Math.round(smoothedTempo[i] * 10) / 10 }));
         const sumBpm = smoothedTempo.reduce((a, b) => a + b, 0);
         avgTempoVal = Math.round(sumBpm / smoothedTempo.length);
+
+        // 4. DEBUG LOG
+        // console.log per clip with window BPM values and confidences
+        console.log(`[Tempo Debug] ${ragaLabel || 'Raga'} (${targetEmotionLabel || 'Emotion'}) | Duration: ${duration.toFixed(1)}s | Windows: ${totalWindows} | Low-Conf: ${lowConfCount}/${totalWindows} | OverallLowConf: ${isOverallLowConfidence} | AvgBPM: ${avgTempoVal}`);
+        console.log(`[Tempo Debug Windows]:`, windowDetails);
+
+        window.lastTempoDebug = {
+          raga: ragaLabel,
+          emotion: targetEmotionLabel,
+          duration: Number(duration.toFixed(1)),
+          totalWindows,
+          lowConfCount,
+          isOverallLowConfidence,
+          avgBpm: avgTempoVal,
+          peakLoudnessSec,
+          windowDetails
+        };
       } else {
         tempoData = [{ time: duration / 2, bpm: 100 }];
+        isOverallLowConfidence = true;
       }
 
-      // Update chips (No section names)
-      document.getElementById('chipAvgTempo').innerText = `${avgTempoVal} BPM`;
+      // UI Chip Update
+      if (isOverallLowConfidence) {
+        document.getElementById('chipAvgTempo').innerText = `Avg Tempo: ~${avgTempoVal} BPM (no clear pulse)`;
+      } else {
+        document.getElementById('chipAvgTempo').innerText = `Avg Tempo: ${avgTempoVal} BPM`;
+      }
       document.getElementById('chipPeakLoudness').innerText = `${peakLoudnessSec}s`;
       document.getElementById('chipClipLength').innerText = `${duration.toFixed(1)}s`;
 
@@ -1020,6 +1135,11 @@
       if (tempoData && tempoData.length > 1) {
         ctx.strokeStyle = '#e5b358';
         ctx.lineWidth = 2;
+        if (isOverallLowConfidence) {
+          ctx.setLineDash([6, 4]); // Dashed if more than half windows are low confidence
+        } else {
+          ctx.setLineDash([]);
+        }
         ctx.beginPath();
         for (let i = 0; i < tempoData.length; i++) {
           const pt = tempoData[i];
@@ -1030,6 +1150,7 @@
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
+        ctx.setLineDash([]); // Reset line dash
       }
 
       // 3. Red Playhead
