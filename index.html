@@ -229,21 +229,6 @@
       50% { opacity: 0.4; }
     }
 
-    .source-info {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      background: rgba(0, 0, 0, 0.25);
-      padding: 0.6rem 0.9rem;
-      border-radius: 6px;
-      word-break: break-all;
-      border-left: 3px solid var(--accent-gold);
-    }
-
-    .source-label {
-      color: var(--accent-gold);
-      font-weight: 600;
-    }
-
     /* Audio Player */
     audio {
       width: 100%;
@@ -258,7 +243,7 @@
       display: none;
       padding: 1rem 1.25rem;
       border-radius: 8px;
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       line-height: 1.45;
     }
 
@@ -358,10 +343,10 @@
           <span class="chip" onclick="setPrompt('I am stressed, play raga Yaman to feel calm')">Yaman (Peaceful)</span>
           <span class="chip" onclick="setPrompt('I am happy, play Bhoop for joyful mood')">Bhoop (Happy)</span>
           <span class="chip" onclick="setPrompt('Feeling restless, play Bhairav for serious contemplation')">Bhairav (Serious)</span>
-          <span class="chip" onclick="setPrompt('Heartbroken and lonely, play Madhuvanti for sad longing')">Madhuvanti (Sad)</span>
+          <span class="chip" onclick="setPrompt('I am heartbroken and crying, play Madhuvanti to express my sadness')">Madhuvanti (Sad)</span>
           <span class="chip" onclick="setPrompt('Feeling tired, play Shudh Sarang for energetic vibe')">Shudh Sarang (Energetic)</span>
-          <span class="chip" onclick="setPrompt('Play raga Bhairavi to relax')">Bhairavi (Unsupported)</span>
-          <span class="chip" onclick="setPrompt('I am sad, play raga Yaman to feel sad')">Yaman + Sad (Mismatch)</span>
+          <span class="chip" onclick="setPrompt('I am sad, make me happy using Madhuvanti')">Madhuvanti + Happy (Mismatch)</span>
+          <span class="chip" onclick="setPrompt('play Bhairavi to feel peaceful')">Bhairavi (Unsupported)</span>
         </div>
       </form>
     </div>
@@ -371,19 +356,20 @@
       Retrieving matching clip from dataset...
     </div>
 
-    <!-- Alert Message Banner -->
+    <!-- Alert Message Banner (Shown when nothing plays) -->
     <div id="alertBox" class="alert alert-error"></div>
 
-    <!-- Player & Metadata Card -->
+    <!-- Player & Metadata Card (Shown only when a clip is successfully retrieved) -->
     <div id="playerSection" class="card player-section">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
         <span class="badge-real">&#10003; Real recording</span>
-        <span id="clipGroupBadge" style="font-size: 0.82rem; color: var(--accent-gold); font-weight: 600;"></span>
+        <span id="clipDurationBadge" style="font-size: 0.82rem; color: var(--accent-gold); font-weight: 600;"></span>
       </div>
 
+      <!-- Metadata strictly above the audio player -->
       <div class="meta-grid">
         <div class="meta-box">
-          <div class="meta-title">Detected Raga</div>
+          <div class="meta-title">Raga</div>
           <div class="meta-value" id="valRaga">-</div>
         </div>
         <div class="meta-box">
@@ -398,11 +384,6 @@
           <div class="meta-title">Tempo / Energy</div>
           <div class="meta-value" id="valTempo" style="font-size: 1rem;">-</div>
         </div>
-      </div>
-
-      <div class="source-info">
-        <div><span class="source-label">Source File:</span> <span id="valSource">-</span></div>
-        <div style="margin-top: 0.25rem;"><span class="source-label">Clip Path:</span> <span id="valClip">-</span></div>
       </div>
 
       <audio id="audioPlayer" controls autoplay preload="auto">
@@ -420,8 +401,7 @@
           <tr>
             <th>Raga</th>
             <th>Supported Target Emotions</th>
-            <th>Aliases / Concatenations Recognized</th>
-            <th>Splitting Grouping</th>
+            <th>Aliases Recognized</th>
           </tr>
         </thead>
         <tbody>
@@ -433,7 +413,6 @@
               <span class="emotion-tag">devotional</span>
             </td>
             <td>yaman, ragaYaman</td>
-            <td>Group: all</td>
           </tr>
           <tr>
             <td class="raga-name">Bhupali</td>
@@ -442,7 +421,6 @@
               <span class="emotion-tag">peaceful</span>
             </td>
             <td>bhoop, bhoopali, bhupali, usingBhoop</td>
-            <td>happy (faster/energy) / peaceful (softer)</td>
           </tr>
           <tr>
             <td class="raga-name">Bhairav</td>
@@ -452,7 +430,6 @@
               <span class="emotion-tag">peaceful</span>
             </td>
             <td>bhairav, bhairava (NOT Bhairavi)</td>
-            <td>serious (faster/energy) / peaceful_devotional</td>
           </tr>
           <tr>
             <td class="raga-name">Madhuvanti</td>
@@ -461,7 +438,6 @@
               <span class="emotion-tag">sad</span>
             </td>
             <td>madhuvanti</td>
-            <td>Group: all</td>
           </tr>
           <tr>
             <td class="raga-name">Shudh Sarang</td>
@@ -471,7 +447,6 @@
               <span class="emotion-tag">energetic</span>
             </td>
             <td>shudh sarang, shuddh sarang, shuddha sarang</td>
-            <td>Group: all</td>
           </tr>
         </tbody>
       </table>
@@ -511,31 +486,32 @@
         loader.style.display = 'none';
 
         if (data.success && data.audio_url) {
-          // Fill metadata
-          document.getElementById('valRaga').innerText = data.detected_raga || '-';
+          // Fill metadata strictly above the audio player (NO file paths)
+          document.getElementById('valRaga').innerText = data.raga_display || data.detected_raga || '-';
           document.getElementById('valStart').innerText = data.start_emotion || 'None detected';
           document.getElementById('valTarget').innerText = data.target_emotion || '-';
           document.getElementById('valTempo').innerText = `${data.tempo} BPM / RMS ${data.energy}`;
-          document.getElementById('valSource').innerText = data.source_file || '-';
-          document.getElementById('valClip').innerText = data.clip_file || '-';
-          document.getElementById('clipGroupBadge').innerText = `Group: ${data.group} (${data.duration}s)`;
+          document.getElementById('clipDurationBadge').innerText = `${data.duration}s recording`;
 
           // Autoplay with ?v=timestamp to bypass cache
           const timestamp = new Date().getTime();
           audioPlayer.src = `${data.audio_url}?v=${timestamp}`;
           playerSection.style.display = 'flex';
+          alertBox.style.display = 'none';
           
           audioPlayer.play().catch(e => {
             console.log('Autoplay deferred until user interaction:', e);
           });
         } else {
-          // Show informative message
+          // Show message from step 4 instead of the player
+          playerSection.style.display = 'none';
           alertBox.className = 'alert alert-error';
           alertBox.innerText = data.message || 'Unable to retrieve a matching clip.';
           alertBox.style.display = 'block';
         }
       } catch (err) {
         loader.style.display = 'none';
+        playerSection.style.display = 'none';
         alertBox.className = 'alert alert-error';
         alertBox.innerText = 'Network error or server unavailable: ' + err.message;
         alertBox.style.display = 'block';

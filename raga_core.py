@@ -1,5 +1,7 @@
 """
-raga_core.py - Core logic for raga & emotion parsing, validation, and deterministic clip retrieval.
+raga_core.py - Exact-match retrieval and parsing for 5 Indian Classical Ragas.
+Plays a clip ONLY when the detected raga supports the target emotion exactly.
+No substitution, no closest-match, no notes.
 """
 
 import os
@@ -16,9 +18,20 @@ SUPPORTED_RAGAS = {
     "shudh_sarang": ["happy", "light", "energetic"],
 }
 
+RAGA_DISPLAY_NAMES = {
+    "yaman": "Yaman",
+    "bhupali": "Bhupali",
+    "bhairav": "Bhairav",
+    "madhuvanti": "Madhuvanti",
+    "shudh_sarang": "Shudh Sarang",
+}
+
 ALL_CANONICAL_EMOTIONS = [
     "peaceful", "romantic", "devotional", "happy", "serious", "sad", "light", "energetic"
 ]
+
+HIGH_ENERGY_EMOTIONS = {"happy", "energetic", "light"}
+CALM_EMOTIONS = {"peaceful", "sad", "devotional", "romantic"}
 
 UNSUPPORTED_RAGA_NAMES = [
     "bhairavi", "hamsadhwani", "shivaranjini", "shivaranjani", "malkauns",
@@ -102,7 +115,7 @@ def load_dataset_index(csv_path="dataset_index.csv", overrides_csv="emotion_over
         for row in reader:
             clip_path = row["clip_file"].replace("\\", "/")
             base_name = os.path.basename(clip_path)
-            group = overrides.get(clip_path, overrides.get(base_name, row["group"]))
+            group = overrides.get(clip_path, overrides.get(base_name, row.get("group", "all")))
             records.append({
                 "clip_file": clip_path,
                 "raga": row["raga"],
@@ -129,7 +142,6 @@ def detect_raga_in_text(text: str) -> Tuple[Optional[str], bool, Optional[str]]:
             return unsupp, False, unsupp
 
     # 2. Check supported ragas and their aliases
-    # Check shudh_sarang before others
     for raga_id, aliases in [
         ("shudh_sarang", RAGA_SYNONYMS["shudh_sarang"]),
         ("bhupali", RAGA_SYNONYMS["bhupali"]),
@@ -138,7 +150,6 @@ def detect_raga_in_text(text: str) -> Tuple[Optional[str], bool, Optional[str]]:
         ("yaman", RAGA_SYNONYMS["yaman"]),
     ]:
         for alias in aliases:
-            # Handle space variations (e.g. shudh sarang, shudhsarang)
             pattern = re.escape(alias).replace(r"\ ", r"\s*").replace("_", r"[\s_]*")
             match = re.search(pattern, lower)
             if match:
@@ -152,29 +163,28 @@ def detect_raga_in_text(text: str) -> Tuple[Optional[str], bool, Optional[str]]:
 
     return None, True, None
 
-def detect_start_emotion(text: str) -> Optional[str]:
+def detect_start_emotion_with_span(text: str) -> Tuple[Optional[str], Optional[Tuple[int, int]]]:
     """Detects starting emotion from text vocabulary, prioritizing phrases after 'I am', 'feeling', etc."""
     lower = text.lower()
 
-    # Check for explicit start markers first
     marker_patterns = [
         r"(?:i\s+am|i'm|im|feeling|feel|felt|been|started\s+as)\s+([a-z]+)",
         r"(?:from|started\s+with)\s+([a-z]+)",
     ]
     for mp in marker_patterns:
-        matches = re.findall(mp, lower)
-        for cand in matches:
+        m = re.search(mp, lower)
+        if m:
+            cand = m.group(1)
             for sem in START_EMOTIONS:
                 if cand == sem:
-                    return normalize_start_emotion(sem)
+                    return normalize_start_emotion(sem), m.span(1)
 
-    # General search across vocabulary
     for sem in START_EMOTIONS:
-        pattern = r"\b" + re.escape(sem) + r"\b"
-        if re.search(pattern, lower):
-            return normalize_start_emotion(sem)
+        m = re.search(r"\b" + re.escape(sem) + r"\b", lower)
+        if m:
+            return normalize_start_emotion(sem), m.span()
 
-    return None
+    return None, None
 
 def normalize_start_emotion(sem: str) -> str:
     if sem in ("stress", "stressed"):
@@ -207,67 +217,61 @@ def normalize_start_emotion(sem: str) -> str:
         return "longing"
     return sem
 
-def detect_target_emotion(text: str, raga: Optional[str] = None) -> Optional[str]:
+def detect_target_emotion(text: str, exclude_span: Optional[Tuple[int, int]] = None) -> Optional[str]:
     """
-    Detects target emotion from text. Maps to one of:
+    Detects target emotion from text without substitution. Maps to one of:
     peaceful, romantic, devotional, happy, serious, sad, light, energetic.
     Treats 'calm' as 'peaceful' and 'longing' as 'sad'.
     """
     lower = text.lower()
 
-    # Look for goal markers first (e.g., "to feel calm", "for romance", "happy mood")
+    # Look for goal markers first (e.g., "to feel calm", "make me happy", "for romance", "happy mood")
     goal_patterns = [
-        r"(?:to\s+feel|to\s+be|for|want|need|seek|seeking|bring|reach|desire)\s+([a-z]+)",
+        r"(?:to\s+feel|to\s+be|become|make\s+me|for|want|need|seek|seeking|bring|reach|desire|express\s+my)\s+([a-z]+)",
         r"(?:mood|vibe|state|atmosphere)\s*(?:of|is|:)?\s*([a-z]+)",
         r"([a-z]+)\s+(?:mood|vibe|state|feeling|atmosphere)",
         r"(?:play|hear)\s+(?:something\s+)?([a-z]+)",
     ]
 
     for gp in goal_patterns:
-        matches = re.finditer(gp, lower)
-        for m in matches:
+        for m in re.finditer(gp, lower):
             cand = m.group(1)
             for canon, kws in TARGET_EMOTION_KEYWORDS.items():
                 if cand in kws:
                     return canon
 
-    # Scan for all keyword matches with their positions
+    # Scan for all keyword matches
     matches = []
     for canon, kws in TARGET_EMOTION_KEYWORDS.items():
         for kw in kws:
             for m in re.finditer(r"\b" + re.escape(kw) + r"\b", lower):
+                if exclude_span and (m.start() >= exclude_span[0] and m.end() <= exclude_span[1]):
+                    continue
                 matches.append((m.start(), canon, kw))
 
-    if not matches:
-        return None
+    if matches:
+        matches.sort(key=lambda x: x[0], reverse=True)
+        return matches[0][1]
 
-    # If raga is specified and multiple candidates exist, prioritize emotions supported by that raga
-    if raga and raga in SUPPORTED_RAGAS:
-        raga_supported = SUPPORTED_RAGAS[raga]
-        supported_matches = [m for m in matches if m[1] in raga_supported]
-        if supported_matches:
-            # Pick the latest supported mention (usually the target goal)
-            supported_matches.sort(key=lambda x: x[0], reverse=True)
-            return supported_matches[0][1]
-
-    # Otherwise return the last mentioned emotion (standard for goal/intent)
-    matches.sort(key=lambda x: x[0], reverse=True)
-    return matches[0][1]
+    return None
 
 def parse_prompt(prompt: str) -> Dict[str, Any]:
     """
     Parses a user prompt:
     Detects raga (or unsupported raga), start emotion, and target emotion.
+    Exact-match: never substitutes target emotion based on raga.
     """
     raga, is_supported, raw_raga = detect_raga_in_text(prompt)
-    start_emotion = detect_start_emotion(prompt)
-    target_emotion = detect_target_emotion(prompt, raga=raga if is_supported else None)
+    start_emotion, start_span = detect_start_emotion_with_span(prompt)
+    target_emotion = detect_target_emotion(prompt, exclude_span=start_span)
 
-    # If start emotion was detected but no separate target emotion, check if start emotion
-    # was meant as target or vice versa (e.g., "play sad madhuvanti")
+    # If start emotion was detected but no separate target emotion,
+    # and no goal phrase exists, use start emotion as target if applicable
     if not target_emotion and start_emotion:
         if start_emotion in ("sad", "longing"):
             target_emotion = "sad"
+        elif start_emotion in TARGET_EMOTION_KEYWORDS:
+            target_emotion = start_emotion
 
     return {
         "raw_prompt": prompt,
@@ -278,31 +282,6 @@ def parse_prompt(prompt: str) -> Dict[str, Any]:
         "target_emotion": target_emotion,
     }
 
-def get_group_for_raga_emotion(raga: str, target_emotion: str) -> Optional[str]:
-    """
-    Determines group in dataset_clips:
-    - Bhupali: 'happy' vs 'peaceful'
-    - Bhairav: 'serious' vs 'peaceful_devotional'
-    - Madhuvanti, Yaman, Shudh Sarang: 'all'
-    """
-    if raga == "bhupali":
-        if target_emotion == "happy":
-            return "happy"
-        elif target_emotion == "peaceful":
-            return "peaceful"
-        return None
-    elif raga == "bhairav":
-        if target_emotion == "serious":
-            return "serious"
-        elif target_emotion in ("devotional", "peaceful"):
-            return "peaceful_devotional"
-        return None
-    elif raga in ("madhuvanti", "yaman", "shudh_sarang"):
-        if target_emotion in SUPPORTED_RAGAS.get(raga, []):
-            return "all"
-        return None
-    return None
-
 def retrieve_clip(
     raga: Optional[str] = None,
     target_emotion: Optional[str] = None,
@@ -311,10 +290,19 @@ def retrieve_clip(
     is_supported: bool = True
 ) -> Dict[str, Any]:
     """
-    Retrieves a clip deterministically based on hash of seed (prompt).
-    Enforces all raga, emotion, and grouping rules.
+    Exact-match clip retrieval:
+    1. If raga is unsupported: return 'Supported ragas: Yaman, Bhupali, Bhairav, Madhuvanti, Shudh Sarang.'
+    2. If no target emotion: return 'Please specify a target emotion. Supported emotions: ...'
+    3. If no raga given: pick a raga supporting target_emotion (by seed).
+    4. If raga does not support target emotion: play nothing and return:
+       '{Raga} doesn\'t support {emotion}. It supports: {supported_emotions}.'
+    5. Inside raga: sort by energy:
+       - happy, energetic, light -> top third (most energetic)
+       - peaceful, sad, devotional, romantic -> bottom third (calmest)
+       - serious -> whole raga
+       Choose within set using prompt seed (same prompt = same clip).
     """
-    supported_list_str = ", ".join(sorted(SUPPORTED_RAGAS.keys()))
+    supported_ragas_display = "Yaman, Bhupali, Bhairav, Madhuvanti, Shudh Sarang"
 
     # 1. Unsupported raga check
     if not is_supported or (raga and raga not in SUPPORTED_RAGAS):
@@ -323,24 +311,18 @@ def retrieve_clip(
             "clip": None,
             "raga": raga,
             "target_emotion": target_emotion,
-            "group": None,
-            "message": f"This version supports only the 5 listed ragas: {supported_list_str}."
+            "message": f"Supported ragas: {supported_ragas_display}."
         }
 
     # 2. Target emotion check
     if not target_emotion:
-        if raga:
-            supported = SUPPORTED_RAGAS[raga]
-            target_emotion = supported[0]
-        else:
-            return {
-                "success": False,
-                "clip": None,
-                "raga": raga,
-                "target_emotion": None,
-                "group": None,
-                "message": f"Please specify an emotion. Supported emotions are: {', '.join(ALL_CANONICAL_EMOTIONS)}."
-            }
+        return {
+            "success": False,
+            "clip": None,
+            "raga": raga,
+            "target_emotion": None,
+            "message": f"Please specify a target emotion. Supported emotions: {', '.join(ALL_CANONICAL_EMOTIONS)}."
+        }
 
     if target_emotion not in ALL_CANONICAL_EMOTIONS:
         return {
@@ -348,59 +330,37 @@ def retrieve_clip(
             "clip": None,
             "raga": raga,
             "target_emotion": target_emotion,
-            "group": None,
-            "message": f"Emotion '{target_emotion}' is not supported. Supported emotions are: {', '.join(ALL_CANONICAL_EMOTIONS)}."
+            "message": f"Emotion '{target_emotion}' is not supported. Supported emotions: {', '.join(ALL_CANONICAL_EMOTIONS)}."
         }
 
-    # 3. If no raga given: pick a raga that supports the target emotion
+    # 3. If no raga given: pick a raga that supports target emotion
     if not raga:
-        matching_ragas = [r for r, ems in SUPPORTED_RAGAS.items() if target_emotion in ems]
+        matching_ragas = sorted([r for r, ems in SUPPORTED_RAGAS.items() if target_emotion in ems])
         if not matching_ragas:
             return {
                 "success": False,
                 "clip": None,
                 "raga": None,
                 "target_emotion": target_emotion,
-                "group": None,
                 "message": f"No raga found that supports emotion '{target_emotion}'."
             }
-        # Choose deterministically using seed
         seed_hash = int(hashlib.sha256(str(seed).encode("utf-8")).hexdigest(), 16)
         raga = matching_ragas[seed_hash % len(matching_ragas)]
 
-    # 4. If raga does not support the emotion:
-    # "play nothing and return a message listing that raga's supported emotions and which ragas support the requested emotion."
-    supported_emotions_for_raga = SUPPORTED_RAGAS[raga]
-    if target_emotion not in supported_emotions_for_raga:
-        other_ragas = [r for r, ems in SUPPORTED_RAGAS.items() if target_emotion in ems]
-        other_ragas_str = ", ".join(other_ragas) if other_ragas else "none"
-        msg = (
-            f"Raga '{raga}' does not support emotion '{target_emotion}'. "
-            f"Supported emotions for '{raga}': {', '.join(supported_emotions_for_raga)}. "
-            f"Ragas supporting '{target_emotion}': {other_ragas_str}."
-        )
+    # 4. RAGA + EMOTION MATCH CHECK (NO SUBSTITUTION)
+    supported_emotions = SUPPORTED_RAGAS[raga]
+    if target_emotion not in supported_emotions:
+        raga_disp = RAGA_DISPLAY_NAMES.get(raga, raga.title())
+        msg = f"{raga_disp} doesn't support {target_emotion}. It supports: {', '.join(supported_emotions)}."
         return {
             "success": False,
             "clip": None,
             "raga": raga,
             "target_emotion": target_emotion,
-            "group": None,
             "message": msg
         }
 
-    # 5. Determine matching group
-    target_group = get_group_for_raga_emotion(raga, target_emotion)
-    if not target_group:
-        return {
-            "success": False,
-            "clip": None,
-            "raga": raga,
-            "target_emotion": target_emotion,
-            "group": None,
-            "message": f"Could not determine clip group for raga '{raga}' and emotion '{target_emotion}'."
-        }
-
-    # 6. Load clips from dataset_index.csv
+    # 5. CLIP CHOICE INSIDE THE RAGA (Energy-based sorting & slicing)
     records = load_dataset_index(index_csv)
     if not records:
         return {
@@ -408,41 +368,51 @@ def retrieve_clip(
             "clip": None,
             "raga": raga,
             "target_emotion": target_emotion,
-            "group": target_group,
-            "message": f"Dataset index '{index_csv}' not found or empty. Please run build_dataset_index.py first."
+            "message": f"Dataset index '{index_csv}' not found or empty."
         }
 
-    # Filter by raga and group
-    matching_clips = [
-        rec for rec in records
-        if rec["raga"] == raga and (rec["group"] == target_group or rec["group"] == "all")
-    ]
-
-    if not matching_clips:
+    # Filter all clips for this raga
+    raga_clips = [rec for rec in records if rec["raga"] == raga]
+    if not raga_clips:
         return {
             "success": False,
             "clip": None,
             "raga": raga,
             "target_emotion": target_emotion,
-            "group": target_group,
-            "message": f"No clips found for raga '{raga}' in group '{target_group}'."
+            "message": f"No clips found for raga '{raga}'."
         }
 
-    # Deterministic selection by seed hash
+    # Sort clips by energy ascending (0 is lowest energy, -1 is highest energy)
+    raga_clips.sort(key=lambda x: x["energy"])
+    n = len(raga_clips)
+    third = max(1, n // 3)
+
+    if target_emotion in HIGH_ENERGY_EMOTIONS:
+        # Top third (most energetic)
+        candidate_pool = raga_clips[-third:]
+    elif target_emotion in CALM_EMOTIONS:
+        # Bottom third (calmest)
+        candidate_pool = raga_clips[:third]
+    elif target_emotion == "serious":
+        # Whole raga
+        candidate_pool = raga_clips
+    else:
+        candidate_pool = raga_clips
+
+    # Deterministic choice using seed hash (same prompt = same clip)
     seed_hash = int(hashlib.sha256(str(seed).encode("utf-8")).hexdigest(), 16)
-    chosen_clip = matching_clips[seed_hash % len(matching_clips)]
+    chosen_clip = candidate_pool[seed_hash % len(candidate_pool)]
 
     return {
         "success": True,
         "clip": chosen_clip,
         "raga": raga,
         "target_emotion": target_emotion,
-        "group": chosen_clip["group"],
-        "message": f"Playing real recording for raga '{raga}' matching emotion '{target_emotion}' (group '{chosen_clip['group']}')."
+        "message": f"Playing real recording for raga '{RAGA_DISPLAY_NAMES[raga]}' matching emotion '{target_emotion}'."
     }
 
 def handle_prompt(prompt: str, index_csv: str = "dataset_index.csv") -> Dict[str, Any]:
-    """Full workflow: parse prompt, validate, and retrieve matching clip."""
+    """Full workflow: parse prompt, exact validate, and retrieve matching clip."""
     parsed = parse_prompt(prompt)
     retrieval = retrieve_clip(
         raga=parsed["raga"],
@@ -460,6 +430,5 @@ def handle_prompt(prompt: str, index_csv: str = "dataset_index.csv") -> Dict[str
         "success": retrieval["success"],
         "message": retrieval["message"],
         "clip": retrieval.get("clip"),
-        "group": retrieval.get("group"),
     }
     return result

@@ -13,7 +13,8 @@ from raga_core import (
     handle_prompt,
     SUPPORTED_RAGAS,
     ALL_CANONICAL_EMOTIONS,
-    RAGA_SYNONYMS
+    RAGA_SYNONYMS,
+    RAGA_DISPLAY_NAMES
 )
 
 app = FastAPI(title="RagaPlayer - Classical Indian Music Retrieval Player")
@@ -40,6 +41,7 @@ def get_ragas():
     return {
         "ragas": {
             raga: {
+                "name": RAGA_DISPLAY_NAMES.get(raga, raga.title()),
                 "emotions": emotions,
                 "aliases": RAGA_SYNONYMS.get(raga, [raga])
             }
@@ -62,12 +64,11 @@ def generate_clip(req: PromptRequest):
                 "success": False,
                 "prompt": prompt,
                 "detected_raga": None,
+                "raga_display": None,
                 "start_emotion": None,
                 "target_emotion": None,
-                "group": None,
                 "audio_url": None,
                 "clip_file": None,
-                "source_file": None,
                 "duration": None,
                 "tempo": None,
                 "energy": None,
@@ -81,16 +82,17 @@ def generate_clip(req: PromptRequest):
     if result["success"] and result.get("clip"):
         clip = result["clip"]
         audio_url = "/" + clip["clip_file"].lstrip("/")
+        raga_id = result["detected_raga"]
         return {
             "success": True,
             "prompt": prompt,
-            "detected_raga": result["detected_raga"],
+            "detected_raga": raga_id,
+            "raga_display": RAGA_DISPLAY_NAMES.get(raga_id, str(raga_id).title()),
             "start_emotion": result["start_emotion"],
             "target_emotion": result["target_emotion"],
-            "group": result["group"],
+            "group": clip.get("group", "all"),
             "audio_url": audio_url,
             "clip_file": clip["clip_file"],
-            "source_file": clip["source_file"],
             "duration": clip["duration"],
             "tempo": clip["tempo"],
             "energy": clip["energy"],
@@ -98,16 +100,18 @@ def generate_clip(req: PromptRequest):
             "message": result["message"]
         }
     else:
+        raga_id = result.get("detected_raga")
+        raga_display = RAGA_DISPLAY_NAMES.get(raga_id, str(raga_id).title()) if raga_id else None
         return {
             "success": False,
             "prompt": prompt,
-            "detected_raga": result.get("detected_raga"),
+            "detected_raga": raga_id,
+            "raga_display": raga_display,
             "start_emotion": result.get("start_emotion"),
             "target_emotion": result.get("target_emotion"),
             "group": None,
             "audio_url": None,
             "clip_file": None,
-            "source_file": None,
             "duration": None,
             "tempo": None,
             "energy": None,
