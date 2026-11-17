@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RagaPlayer - Classical Indian Music Retrieval</title>
+  <style>
+    :root {
+      --bg-dark: #0f141c;
+      --card-bg: #18202c;
+      --card-border: #283548;
+      --accent-gold: #e5b358;
+      --accent-gold-glow: rgba(229, 179, 88, 0.25);
+      --accent-teal: #38bdf8;
+      --accent-green: #34d399;
+      --accent-rose: #f43f5e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --input-bg: #0b0f15;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, var(--bg-dark) 70%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .title {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #fff 30%, var(--accent-gold) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Prompt Box */
+    .prompt-form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .input-wrapper {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 0.9rem 1.2rem;
+      font-size: 1.05rem;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      color: var(--text-main);
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 0 2px var(--accent-gold-glow);
+    }
+
+    .btn-play {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #0b0f15;
+      font-weight: 700;
+      font-size: 1.05rem;
+      padding: 0 1.8rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+
+    .btn-play:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .btn-play:active {
+      transform: translateY(0);
+    }
+
+    /* Quick suggestions */
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .suggestion-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover {
+      background: rgba(229, 179, 88, 0.15);
+      color: var(--accent-gold);
+      border-color: var(--accent-gold);
+    }
+
+    /* Player result container */
+    .player-section {
+      display: none;
+      flex-direction: column;
+      gap: 1.25rem;
+      animation: fadeIn 0.3s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .meta-box {
+      background: var(--input-bg);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+    }
+
+    .meta-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 0.25rem;
+    }
+
+    .meta-value {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text-main);
+      text-transform: capitalize;
+    }
+
+    .badge-real {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(52, 211, 153, 0.15);
+      border: 1px solid var(--accent-green);
+      color: var(--accent-green);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .badge-real::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      display: inline-block;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .source-info {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.25);
+      padding: 0.6rem 0.9rem;
+      border-radius: 6px;
+      word-break: break-all;
+      border-left: 3px solid var(--accent-gold);
+    }
+
+    .source-label {
+      color: var(--accent-gold);
+      font-weight: 600;
+    }
+
+    /* Audio Player */
+    audio {
+      width: 100%;
+      height: 48px;
+      border-radius: 8px;
+      outline: none;
+      filter: invert(0.88) hue-rotate(180deg);
+    }
+
+    /* Message / Alert Boxes */
+    .alert {
+      display: none;
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .alert-error {
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px solid var(--accent-rose);
+      color: #fda4af;
+    }
+
+    .alert-info {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid var(--accent-teal);
+      color: #bae6fd;
+    }
+
+    /* Reference Table */
+    .reference-header {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--accent-gold);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+    }
+
+    td.raga-name {
+      font-weight: 600;
+      color: #fff;
+      text-transform: capitalize;
+    }
+
+    .emotion-tag {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      margin-right: 0.35rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .loader {
+      display: none;
+      text-align: center;
+      color: var(--accent-gold);
+      font-size: 0.9rem;
+      padding: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1 class="title">RagaPlayer</h1>
+      <p class="subtitle">Emotion-Guided Classical Indian Music Dataset Retrieval</p>
+    </header>
+
+    <!-- Search / Prompt Card -->
+    <div class="card">
+      <form id="promptForm" class="prompt-form" onsubmit="event.preventDefault(); submitPrompt();">
+        <div class="input-wrapper">
+          <input
+            type="text"
+            id="promptInput"
+            placeholder="e.g. I am stressed, play raga Yaman to feel calm"
+            autocomplete="off"
+            required
+          />
+          <button type="submit" class="btn-play" id="playBtn">
+            <span>&#9654;</span> Play
+          </button>
+        </div>
+
+        <div class="suggestions">
+          <span class="suggestion-label">Quick Prompts:</span>
+          <span class="chip" onclick="setPrompt('I am stressed, play raga Yaman to feel calm')">Yaman (Peaceful)</span>
+          <span class="chip" onclick="setPrompt('I am happy, play Bhoop for joyful mood')">Bhoop (Happy)</span>
+          <span class="chip" onclick="setPrompt('Feeling restless, play Bhairav for serious contemplation')">Bhairav (Serious)</span>
+          <span class="chip" onclick="setPrompt('Heartbroken and lonely, play Madhuvanti for sad longing')">Madhuvanti (Sad)</span>
+          <span class="chip" onclick="setPrompt('Feeling tired, play Shudh Sarang for energetic vibe')">Shudh Sarang (Energetic)</span>
+          <span class="chip" onclick="setPrompt('Play raga Bhairavi to relax')">Bhairavi (Unsupported)</span>
+          <span class="chip" onclick="setPrompt('I am sad, play raga Yaman to feel sad')">Yaman + Sad (Mismatch)</span>
+        </div>
+      </form>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="loader" class="loader">
+      Retrieving matching clip from dataset...
+    </div>
+
+    <!-- Alert Message Banner -->
+    <div id="alertBox" class="alert alert-error"></div>
+
+    <!-- Player & Metadata Card -->
+    <div id="playerSection" class="card player-section">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+        <span class="badge-real">&#10003; Real recording</span>
+        <span id="clipGroupBadge" style="font-size: 0.82rem; color: var(--accent-gold); font-weight: 600;"></span>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-box">
+          <div class="meta-title">Detected Raga</div>
+          <div class="meta-value" id="valRaga">-</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-title">Start Emotion</div>
+          <div class="meta-value" id="valStart">-</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-title">Target Emotion</div>
+          <div class="meta-value" id="valTarget">-</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-title">Tempo / Energy</div>
+          <div class="meta-value" id="valTempo" style="font-size: 1rem;">-</div>
+        </div>
+      </div>
+
+      <div class="source-info">
+        <div><span class="source-label">Source File:</span> <span id="valSource">-</span></div>
+        <div style="margin-top: 0.25rem;"><span class="source-label">Clip Path:</span> <span id="valClip">-</span></div>
+      </div>
+
+      <audio id="audioPlayer" controls autoplay preload="auto">
+        Your browser does not support audio playback.
+      </audio>
+    </div>
+
+    <!-- Reference Section: Supported Ragas & Emotions -->
+    <div class="card">
+      <div class="reference-header">
+        <span>&#9835;</span> Supported Ragas & Emotions Reference
+      </div>
+      <table id="referenceTable">
+        <thead>
+          <tr>
+            <th>Raga</th>
+            <th>Supported Target Emotions</th>
+            <th>Aliases / Concatenations Recognized</th>
+            <th>Splitting Grouping</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="raga-name">Yaman</td>
+            <td>
+              <span class="emotion-tag">peaceful</span>
+              <span class="emotion-tag">romantic</span>
+              <span class="emotion-tag">devotional</span>
+            </td>
+            <td>yaman, ragaYaman</td>
+            <td>Group: all</td>
+          </tr>
+          <tr>
+            <td class="raga-name">Bhupali</td>
+            <td>
+              <span class="emotion-tag">happy</span>
+              <span class="emotion-tag">peaceful</span>
+            </td>
+            <td>bhoop, bhoopali, bhupali, usingBhoop</td>
+            <td>happy (faster/energy) / peaceful (softer)</td>
+          </tr>
+          <tr>
+            <td class="raga-name">Bhairav</td>
+            <td>
+              <span class="emotion-tag">devotional</span>
+              <span class="emotion-tag">serious</span>
+              <span class="emotion-tag">peaceful</span>
+            </td>
+            <td>bhairav, bhairava (NOT Bhairavi)</td>
+            <td>serious (faster/energy) / peaceful_devotional</td>
+          </tr>
+          <tr>
+            <td class="raga-name">Madhuvanti</td>
+            <td>
+              <span class="emotion-tag">romantic</span>
+              <span class="emotion-tag">sad</span>
+            </td>
+            <td>madhuvanti</td>
+            <td>Group: all</td>
+          </tr>
+          <tr>
+            <td class="raga-name">Shudh Sarang</td>
+            <td>
+              <span class="emotion-tag">happy</span>
+              <span class="emotion-tag">light</span>
+              <span class="emotion-tag">energetic</span>
+            </td>
+            <td>shudh sarang, shuddh sarang, shuddha sarang</td>
+            <td>Group: all</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    function setPrompt(text) {
+      document.getElementById('promptInput').value = text;
+      submitPrompt();
+    }
+
+    async function submitPrompt() {
+      const promptInput = document.getElementById('promptInput');
+      const promptText = promptInput.value.trim();
+      if (!promptText) return;
+
+      const loader = document.getElementById('loader');
+      const alertBox = document.getElementById('alertBox');
+      const playerSection = document.getElementById('playerSection');
+      const audioPlayer = document.getElementById('audioPlayer');
+
+      // Reset display
+      loader.style.display = 'block';
+      alertBox.style.display = 'none';
+      playerSection.style.display = 'none';
+      audioPlayer.pause();
+
+      try {
+        const response = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: promptText })
+        });
+
+        const data = await response.json();
+        loader.style.display = 'none';
+
+        if (data.success && data.audio_url) {
+          // Fill metadata
+          document.getElementById('valRaga').innerText = data.detected_raga || '-';
+          document.getElementById('valStart').innerText = data.start_emotion || 'None detected';
+          document.getElementById('valTarget').innerText = data.target_emotion || '-';
+          document.getElementById('valTempo').innerText = `${data.tempo} BPM / RMS ${data.energy}`;
+          document.getElementById('valSource').innerText = data.source_file || '-';
+          document.getElementById('valClip').innerText = data.clip_file || '-';
+          document.getElementById('clipGroupBadge').innerText = `Group: ${data.group} (${data.duration}s)`;
+
+          // Autoplay with ?v=timestamp to bypass cache
+          const timestamp = new Date().getTime();
+          audioPlayer.src = `${data.audio_url}?v=${timestamp}`;
+          playerSection.style.display = 'flex';
+          
+          audioPlayer.play().catch(e => {
+            console.log('Autoplay deferred until user interaction:', e);
+          });
+        } else {
+          // Show informative message
+          alertBox.className = 'alert alert-error';
+          alertBox.innerText = data.message || 'Unable to retrieve a matching clip.';
+          alertBox.style.display = 'block';
+        }
+      } catch (err) {
+        loader.style.display = 'none';
+        alertBox.className = 'alert alert-error';
+        alertBox.innerText = 'Network error or server unavailable: ' + err.message;
+        alertBox.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>
