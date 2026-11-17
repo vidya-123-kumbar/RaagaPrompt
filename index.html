@@ -229,15 +229,6 @@
       50% { opacity: 0.4; }
     }
 
-    /* Audio Player */
-    audio {
-      width: 100%;
-      height: 48px;
-      border-radius: 8px;
-      outline: none;
-      filter: invert(0.88) hue-rotate(180deg);
-    }
-
     /* Message / Alert Boxes */
     .alert {
       display: none;
@@ -253,12 +244,6 @@
       color: #fda4af;
     }
 
-    .alert-info {
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid var(--accent-teal);
-      color: #bae6fd;
-    }
-
     .loader {
       display: none;
       text-align: center;
@@ -266,6 +251,231 @@
       font-size: 0.9rem;
       padding: 1rem;
     }
+
+    /* Audio-Driven Visuals */
+    .visuals-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      margin-top: 0.25rem;
+    }
+
+    .visual-header {
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-gold);
+      margin-bottom: 0.35rem;
+    }
+
+    /* 1. Waveform Bars */
+    .waveform-wrapper {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .waveform-bars {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 58px;
+      gap: 3px;
+      cursor: pointer;
+      padding: 8px 10px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .waveform-bar {
+      flex: 1;
+      min-width: 3px;
+      border-radius: 2px;
+      background: rgba(229, 179, 88, 0.25);
+      transition: background 0.1s ease, height 0.15s ease;
+      align-self: center;
+    }
+
+    .waveform-bar.played {
+      background: #f59e0b;
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.45);
+    }
+
+    /* 2. Custom Player Controls */
+    .custom-player {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 0.85rem 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-play-round {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      border: none;
+      color: #0b0f15;
+      font-size: 1.1rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .btn-play-round:hover {
+      transform: scale(1.05);
+      filter: brightness(1.1);
+    }
+
+    .scrubber-wrapper {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    input[type="range"]#customScrubber {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: #283548;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]#customScrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      cursor: pointer;
+      box-shadow: 0 0 6px rgba(229, 179, 88, 0.6);
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]#customScrubber::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.55rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-download:hover {
+      background: rgba(229, 179, 88, 0.15);
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    /* 3. Tempo & Dynamics Curve */
+    .curve-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .curve-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .curve-legend {
+      display: flex;
+      gap: 0.85rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .legend-color {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .legend-tempo { background: #e5b358; }
+    .legend-dynamics { background: #38bdf8; }
+    .legend-playhead { background: #ef4444; width: 3px; height: 10px; }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.4);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    #curveCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .chart-chips {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-top: 0.25rem;
+    }
+
+    .chart-chip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.8rem;
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .chip-label { color: var(--text-muted); }
+    .chip-val { color: var(--text-main); font-weight: 600; }
   </style>
 </head>
 <body>
@@ -297,8 +507,8 @@
           <span class="chip" onclick="setPrompt('I am happy, play Bhoop for joyful mood')">Bhoop (Happy)</span>
           <span class="chip" onclick="setPrompt('Feeling restless, play Bhairav for serious contemplation')">Bhairav (Serious)</span>
           <span class="chip" onclick="setPrompt('I am sad, make me romantic using Madhuvanti')">Madhuvanti (Romantic)</span>
+          <span class="chip" onclick="setPrompt('make me happy using Shudh Sarang')">Shudh Sarang (Happy)</span>
           <span class="chip" onclick="setPrompt('I am heartbroken and crying, play Madhuvanti to express my sadness')">Madhuvanti (Sad)</span>
-          <span class="chip" onclick="setPrompt('Feeling tired, play Shudh Sarang for energetic vibe')">Shudh Sarang (Energetic)</span>
           <span class="chip" onclick="setPrompt('I am sad, make me happy using Madhuvanti')">Madhuvanti + Happy (Mismatch)</span>
           <span class="chip" onclick="setPrompt('play Bhairavi to feel peaceful')">Bhairavi (Unsupported)</span>
         </div>
@@ -340,16 +550,85 @@
         </div>
       </div>
 
-      <audio id="audioPlayer" controls autoplay preload="auto">
-        Your browser does not support audio playback.
-      </audio>
+      <!-- Audio-Driven Visuals Container -->
+      <div id="visualsContainer" class="visuals-container">
+        <!-- 1. Waveform Bars -->
+        <div class="waveform-wrapper">
+          <div class="visual-header">Waveform</div>
+          <div id="waveformBars" class="waveform-bars" title="Click bar to seek"></div>
+        </div>
+
+        <!-- 2. Custom Player Controls -->
+        <div class="custom-player">
+          <button type="button" id="customPlayBtn" class="btn-play-round" title="Play / Pause">
+            <span id="playIcon">&#9654;</span>
+          </button>
+          <div class="scrubber-wrapper">
+            <input type="range" id="customScrubber" min="0" max="1000" value="0" step="1" title="Seek audio" />
+            <div class="time-row">
+              <span id="currentTimeDisplay">00:00</span>
+              <span id="totalTimeDisplay">00:00</span>
+            </div>
+          </div>
+          <a id="downloadWavBtn" class="btn-download" href="#" download="clip.wav" title="Download WAV clip">
+            <span>&#11015;</span> Download WAV
+          </a>
+        </div>
+
+        <!-- 3. Tempo & Dynamics Curve -->
+        <div class="curve-wrapper">
+          <div class="curve-header">
+            <span class="visual-header">Tempo & Dynamics Curve</span>
+            <div class="curve-legend">
+              <span class="legend-item"><span class="legend-color legend-tempo"></span> Tempo</span>
+              <span class="legend-item"><span class="legend-color legend-dynamics"></span> Dynamics</span>
+              <span class="legend-item"><span class="legend-color legend-playhead"></span> Playhead</span>
+            </div>
+          </div>
+          <div class="canvas-container">
+            <canvas id="curveCanvas" width="800" height="200" title="Click chart to seek"></canvas>
+          </div>
+          <!-- 3 small chips below the chart -->
+          <div class="chart-chips">
+            <div class="chart-chip">
+              <span class="chip-label">Avg Tempo:</span>
+              <span id="chipAvgTempo" class="chip-val">-</span>
+            </div>
+            <div class="chart-chip">
+              <span class="chip-label">Peak Loudness:</span>
+              <span id="chipPeakLoudness" class="chip-val">-</span>
+            </div>
+            <div class="chart-chip">
+              <span class="chip-label">Clip Length:</span>
+              <span id="chipClipLength" class="chip-val">-</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden audio element for streaming; acts as fallback if Web Audio fails -->
+      <audio id="audioPlayer" controls preload="auto" style="display: none; width: 100%;"></audio>
     </div>
   </div>
 
   <script>
+    let audioCtx = null;
+    let currentAudioBuffer = null;
+    let waveformPeaks = [];
+    let dynamicsData = [];
+    let tempoData = [];
+    let isUserScrubbing = false;
+
     function setPrompt(text) {
       document.getElementById('promptInput').value = text;
       submitPrompt();
+    }
+
+    function formatTime(seconds) {
+      if (isNaN(seconds) || seconds < 0) return '00:00';
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
     }
 
     async function submitPrompt() {
@@ -367,6 +646,7 @@
       alertBox.style.display = 'none';
       playerSection.style.display = 'none';
       audioPlayer.pause();
+      document.getElementById('playIcon').innerHTML = '&#9654;';
 
       try {
         const response = await fetch('/api/generate', {
@@ -386,14 +666,28 @@
           document.getElementById('valTempo').innerText = `${data.tempo} BPM / RMS ${data.energy}`;
           document.getElementById('clipDurationBadge').innerText = `${data.duration}s recording`;
 
+          // Configure friendly download name (no raw path)
+          const ragaSlug = (data.detected_raga || 'raga').toLowerCase().replace(/\s+/g, '_');
+          const emoSlug = (data.target_emotion || 'emotion').toLowerCase().replace(/\s+/g, '_');
+          const downloadBtn = document.getElementById('downloadWavBtn');
+          downloadBtn.href = data.audio_url;
+          downloadBtn.download = `${ragaSlug}-${emoSlug}.wav`;
+
           // Autoplay with ?v=timestamp to bypass cache
           const timestamp = new Date().getTime();
-          audioPlayer.src = `${data.audio_url}?v=${timestamp}`;
+          const streamUrl = `${data.audio_url}?v=${timestamp}`;
+          audioPlayer.src = streamUrl;
           playerSection.style.display = 'flex';
           alertBox.style.display = 'none';
-          
-          audioPlayer.play().catch(e => {
+
+          // Try Web Audio analysis
+          analyzeAndDisplayClip(streamUrl);
+
+          audioPlayer.play().then(() => {
+            document.getElementById('playIcon').innerHTML = '&#10074;&#10074;';
+          }).catch(e => {
             console.log('Autoplay deferred until user interaction:', e);
+            document.getElementById('playIcon').innerHTML = '&#9654;';
           });
         } else {
           // Show message from step 4 instead of the player
@@ -410,6 +704,444 @@
         alertBox.style.display = 'block';
       }
     }
+
+    async function analyzeAndDisplayClip(url) {
+      const visualsContainer = document.getElementById('visualsContainer');
+      const audioPlayer = document.getElementById('audioPlayer');
+
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Fetch failed');
+        const arrayBuf = await res.arrayBuffer();
+        currentAudioBuffer = await audioCtx.decodeAudioData(arrayBuf);
+
+        // Process features from buffer
+        computeAudioVisuals(currentAudioBuffer);
+
+        visualsContainer.style.display = 'flex';
+        audioPlayer.style.display = 'none';
+      } catch (err) {
+        console.warn('Audio visualization fallback triggered:', err);
+        visualsContainer.style.display = 'none';
+        audioPlayer.style.display = 'block';
+        audioPlayer.controls = true;
+      }
+    }
+
+    function computeAudioVisuals(buffer) {
+      const sr = buffer.sampleRate;
+      const duration = buffer.duration;
+      const numChannels = buffer.numberOfChannels;
+      const len = buffer.length;
+
+      // Mix to mono
+      const mono = new Float32Array(len);
+      for (let c = 0; c < numChannels; c++) {
+        const ch = buffer.getChannelData(c);
+        for (let i = 0; i < len; i++) {
+          mono[i] += ch[i] / numChannels;
+        }
+      }
+
+      // 1. WAVEFORM BARS (~48 bars)
+      const NUM_BARS = 48;
+      waveformPeaks = new Float32Array(NUM_BARS);
+      const sliceLen = Math.floor(len / NUM_BARS);
+      let maxPeak = 1e-6;
+
+      for (let b = 0; b < NUM_BARS; b++) {
+        const start = b * sliceLen;
+        const end = Math.min(len, start + sliceLen);
+        let peak = 0;
+        for (let i = start; i < end; i++) {
+          const val = Math.abs(mono[i]);
+          if (val > peak) peak = val;
+        }
+        waveformPeaks[b] = peak;
+        if (peak > maxPeak) maxPeak = peak;
+      }
+
+      for (let b = 0; b < NUM_BARS; b++) {
+        waveformPeaks[b] = waveformPeaks[b] / maxPeak;
+      }
+      renderWaveformBars();
+
+      // 2. DYNAMICS (RMS in 0.5s windows, normalized 0.0 to 1.0, smoothed)
+      const winSec = 0.5;
+      const winSamples = Math.floor(winSec * sr);
+      const numDynWins = Math.max(1, Math.floor(len / winSamples));
+      const rawRms = [];
+      const dynTimes = [];
+      let maxRms = 1e-6;
+      let peakRmsIdx = 0;
+
+      for (let w = 0; w < numDynWins; w++) {
+        const start = w * winSamples;
+        const end = Math.min(len, start + winSamples);
+        let sumSq = 0;
+        for (let i = start; i < end; i++) {
+          sumSq += mono[i] * mono[i];
+        }
+        const rms = Math.sqrt(sumSq / Math.max(1, end - start));
+        rawRms.push(rms);
+        dynTimes.push((w + 0.5) * winSec);
+        if (rms > maxRms) {
+          maxRms = rms;
+          peakRmsIdx = w;
+        }
+      }
+
+      const peakLoudnessSec = ((peakRmsIdx + 0.5) * winSec).toFixed(1);
+
+      // Normalize & smooth (3-point moving average)
+      const normRms = rawRms.map(v => v / maxRms);
+      const smoothedRms = [];
+      for (let i = 0; i < normRms.length; i++) {
+        const prev = i > 0 ? normRms[i - 1] : normRms[i];
+        const curr = normRms[i];
+        const next = i < normRms.length - 1 ? normRms[i + 1] : normRms[i];
+        smoothedRms.push(0.25 * prev + 0.5 * curr + 0.25 * next);
+      }
+      dynamicsData = dynTimes.map((t, i) => ({ time: t, value: smoothedRms[i] }));
+
+      // 3. TEMPO LINE
+      // Frame size ~23 ms (1024 samples at 44.1kHz), hop 512
+      const frameSize = 1024;
+      const hopSize = 512;
+      const numFrames = Math.floor((len - frameSize) / hopSize);
+
+      let avgTempoVal = 100;
+      if (numFrames > 1) {
+        const frameEnergy = new Float32Array(numFrames);
+        for (let f = 0; f < numFrames; f++) {
+          const start = f * hopSize;
+          let sumSq = 0;
+          for (let j = 0; j < frameSize; j++) {
+            const s = mono[start + j];
+            sumSq += s * s;
+          }
+          frameEnergy[f] = sumSq;
+        }
+
+        const onsetEnv = new Float32Array(numFrames);
+        for (let f = 1; f < numFrames; f++) {
+          const diff = frameEnergy[f] - frameEnergy[f - 1];
+          onsetEnv[f] = diff > 0 ? diff : 0;
+        }
+
+        let envMean = 0;
+        for (let f = 0; f < numFrames; f++) envMean += onsetEnv[f];
+        envMean /= numFrames;
+        for (let f = 0; f < numFrames; f++) onsetEnv[f] -= envMean;
+
+        const fps = sr / hopSize;
+        const winEnvFrames = Math.floor(6.0 * fps);
+        const hopEnvFrames = Math.floor(2.0 * fps);
+
+        const minLag = Math.floor(60.0 * fps / 180.0);
+        const maxLag = Math.ceil(60.0 * fps / 40.0);
+
+        const rawTempo = [];
+        const tempoTimes = [];
+        let lastBpm = 100.0;
+
+        for (let startF = 0; startF + winEnvFrames <= numFrames; startF += hopEnvFrames) {
+          const centerSec = (startF + winEnvFrames / 2) / fps;
+          let bestPeak = -Infinity;
+          let bestLag = -1;
+
+          for (let lag = minLag; lag <= maxLag; lag++) {
+            let corr = 0;
+            const limit = winEnvFrames - lag;
+            for (let k = 0; k < limit; k++) {
+              corr += onsetEnv[startF + k] * onsetEnv[startF + k + lag];
+            }
+            if (corr > bestPeak) {
+              bestPeak = corr;
+              bestLag = lag;
+            }
+          }
+
+          if (bestLag > 0 && bestPeak > 0) {
+            const bpm = 60.0 * fps / bestLag;
+            if (bpm >= 40 && bpm <= 180) {
+              lastBpm = bpm;
+            }
+          }
+          rawTempo.push(lastBpm);
+          tempoTimes.push(centerSec);
+        }
+
+        if (rawTempo.length === 0) {
+          rawTempo.push(lastBpm);
+          tempoTimes.push(duration / 2);
+        }
+
+        // Smooth tempo curve
+        const smoothedTempo = [];
+        for (let i = 0; i < rawTempo.length; i++) {
+          const prev = i > 0 ? rawTempo[i - 1] : rawTempo[i];
+          const curr = rawTempo[i];
+          const next = i < rawTempo.length - 1 ? rawTempo[i + 1] : rawTempo[i];
+          smoothedTempo.push(0.25 * prev + 0.5 * curr + 0.25 * next);
+        }
+
+        tempoData = tempoTimes.map((t, i) => ({ time: t, bpm: Math.round(smoothedTempo[i] * 10) / 10 }));
+        const sumBpm = smoothedTempo.reduce((a, b) => a + b, 0);
+        avgTempoVal = Math.round(sumBpm / smoothedTempo.length);
+      } else {
+        tempoData = [{ time: duration / 2, bpm: 100 }];
+      }
+
+      // Update chips (No section names)
+      document.getElementById('chipAvgTempo').innerText = `${avgTempoVal} BPM`;
+      document.getElementById('chipPeakLoudness').innerText = `${peakLoudnessSec}s`;
+      document.getElementById('chipClipLength').innerText = `${duration.toFixed(1)}s`;
+
+      drawCurveCanvas(0);
+    }
+
+    function renderWaveformBars() {
+      const container = document.getElementById('waveformBars');
+      container.innerHTML = '';
+      for (let b = 0; b < waveformPeaks.length; b++) {
+        const bar = document.createElement('div');
+        bar.className = 'waveform-bar';
+        const heightPx = Math.max(4, Math.round(waveformPeaks[b] * 42));
+        bar.style.height = `${heightPx}px`;
+        bar.setAttribute('data-idx', b);
+        bar.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const audio = document.getElementById('audioPlayer');
+          if (audio.duration) {
+            audio.currentTime = (b / waveformPeaks.length) * audio.duration;
+          }
+        });
+        container.appendChild(bar);
+      }
+    }
+
+    function drawCurveCanvas(currentTime) {
+      const canvas = document.getElementById('curveCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const width = canvas.width;
+      const height = canvas.height;
+      const duration = (currentAudioBuffer && currentAudioBuffer.duration) ? currentAudioBuffer.duration : 1;
+
+      ctx.clearRect(0, 0, width, height);
+
+      const padL = 44;
+      const padR = 44;
+      const padT = 18;
+      const padB = 26;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+
+      // Dark background
+      ctx.fillStyle = '#0b0f15';
+      ctx.fillRect(padL, padT, plotW, plotH);
+
+      // Horizontal grid lines & labels
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 1;
+
+      for (let r = 0; r <= 4; r++) {
+        const y = padT + (r / 4) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+
+        // Left axis: BPM (180 to 40)
+        const bpmVal = Math.round(180 - (r / 4) * 140);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${bpmVal}`, padL - 6, y + 3);
+
+        // Right axis: Velocity / Dynamics (1.0 to 0.0)
+        const dynVal = (1.0 - (r / 4)).toFixed(1);
+        ctx.textAlign = 'left';
+        ctx.fillText(`${dynVal}`, padL + plotW + 6, y + 3);
+      }
+
+      // Vertical grid lines (every 5s)
+      const secStep = 5;
+      for (let s = 0; s <= duration; s += secStep) {
+        const x = padL + (s / duration) * plotW;
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, padT + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${s}s`, x, padT + plotH + 16);
+      }
+
+      // Plot border
+      ctx.strokeStyle = '#283548';
+      ctx.strokeRect(padL, padT, plotW, plotH);
+
+      // Axis Headings
+      ctx.fillStyle = '#e5b358';
+      ctx.font = '9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('BPM', padL / 2, padT - 5);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('RMS', width - padR / 2, padT - 5);
+
+      // 1. Dynamics line (Cyan)
+      if (dynamicsData && dynamicsData.length > 1) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < dynamicsData.length; i++) {
+          const pt = dynamicsData[i];
+          const x = padL + (pt.time / duration) * plotW;
+          const y = padT + (1.0 - Math.min(1.0, Math.max(0, pt.value))) * plotH;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // 2. Tempo line (Gold)
+      if (tempoData && tempoData.length > 1) {
+        ctx.strokeStyle = '#e5b358';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < tempoData.length; i++) {
+          const pt = tempoData[i];
+          const x = padL + (pt.time / duration) * plotW;
+          const normBpm = Math.min(1.0, Math.max(0, (pt.bpm - 40) / 140));
+          const y = padT + (1.0 - normBpm) * plotH;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // 3. Red Playhead
+      const playheadPct = Math.min(1.0, Math.max(0, currentTime / duration));
+      const playheadX = padL + playheadPct * plotW;
+
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(playheadX, padT - 4);
+      ctx.lineTo(playheadX, padT + plotH + 4);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(playheadX - 4, padT - 4);
+      ctx.lineTo(playheadX + 4, padT - 4);
+      ctx.lineTo(playheadX, padT);
+      ctx.fill();
+    }
+
+    // Playhead & Visuals synchronization
+    function updatePlaybackVisuals() {
+      const audio = document.getElementById('audioPlayer');
+      const duration = audio.duration || 1;
+      const current = audio.currentTime || 0;
+      const pct = current / duration;
+
+      // Waveform bars brightness update
+      const bars = document.querySelectorAll('.waveform-bar');
+      const playedCount = Math.floor(pct * bars.length);
+      bars.forEach((bar, idx) => {
+        if (idx <= playedCount) {
+          bar.classList.add('played');
+        } else {
+          bar.classList.remove('played');
+        }
+      });
+
+      // Scrubber update
+      const scrubber = document.getElementById('customScrubber');
+      if (!isUserScrubbing) {
+        scrubber.value = Math.round(pct * 1000);
+      }
+      document.getElementById('currentTimeDisplay').innerText = formatTime(current);
+      document.getElementById('totalTimeDisplay').innerText = formatTime(duration);
+
+      // Canvas playhead update
+      drawCurveCanvas(current);
+    }
+
+    // Canvas click seeking
+    document.getElementById('curveCanvas').addEventListener('click', (e) => {
+      const canvas = document.getElementById('curveCanvas');
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const clickX = (e.clientX - rect.left) * scaleX;
+      const padL = 44;
+      const padR = 44;
+      const plotW = canvas.width - padL - padR;
+
+      const audio = document.getElementById('audioPlayer');
+      if (audio.duration && clickX >= padL && clickX <= padL + plotW) {
+        const pct = (clickX - padL) / plotW;
+        audio.currentTime = pct * audio.duration;
+      }
+    });
+
+    // Custom Play / Pause Button
+    const playBtn = document.getElementById('customPlayBtn');
+    playBtn.addEventListener('click', () => {
+      const audio = document.getElementById('audioPlayer');
+      if (audio.paused) {
+        audio.play().then(() => {
+          document.getElementById('playIcon').innerHTML = '&#10074;&#10074;';
+        }).catch(e => console.log('Playback error:', e));
+      } else {
+        audio.pause();
+        document.getElementById('playIcon').innerHTML = '&#9654;';
+      }
+    });
+
+    const audioPlayer = document.getElementById('audioPlayer');
+    audioPlayer.addEventListener('play', () => {
+      document.getElementById('playIcon').innerHTML = '&#10074;&#10074;';
+    });
+    audioPlayer.addEventListener('pause', () => {
+      document.getElementById('playIcon').innerHTML = '&#9654;';
+    });
+    audioPlayer.addEventListener('ended', () => {
+      document.getElementById('playIcon').innerHTML = '&#9654;';
+    });
+    audioPlayer.addEventListener('timeupdate', updatePlaybackVisuals);
+
+    // Scrubber drag / input
+    const scrubber = document.getElementById('customScrubber');
+    scrubber.addEventListener('input', () => {
+      isUserScrubbing = true;
+      const audio = document.getElementById('audioPlayer');
+      if (audio.duration) {
+        const cur = (scrubber.value / 1000) * audio.duration;
+        document.getElementById('currentTimeDisplay').innerText = formatTime(cur);
+        drawCurveCanvas(cur);
+      }
+    });
+    scrubber.addEventListener('change', () => {
+      const audio = document.getElementById('audioPlayer');
+      if (audio.duration) {
+        audio.currentTime = (scrubber.value / 1000) * audio.duration;
+      }
+      isUserScrubbing = false;
+    });
   </script>
 </body>
 </html>
