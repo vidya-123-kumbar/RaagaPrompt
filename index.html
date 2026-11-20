@@ -229,20 +229,6 @@
       50% { opacity: 0.4; }
     }
 
-    /* Message / Alert Boxes */
-    .alert {
-      display: none;
-      padding: 1rem 1.25rem;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      line-height: 1.45;
-    }
-
-    .alert-error {
-      background: rgba(244, 63, 94, 0.12);
-      border: 1px solid var(--accent-rose);
-      color: #fda4af;
-    }
 
     .loader {
       display: none;
@@ -521,8 +507,6 @@
       Retrieving matching clip from dataset...
     </div>
 
-    <!-- Alert Message Banner (Shown when nothing plays) -->
-    <div id="alertBox" class="alert alert-error"></div>
 
     <!-- Player & Metadata Card (Shown only when a clip is successfully retrieved) -->
     <div id="playerSection" class="card player-section">
@@ -633,22 +617,65 @@
       return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
     }
 
+    function clearResults() {
+      const playerSection = document.getElementById('playerSection');
+      const audioPlayer = document.getElementById('audioPlayer');
+      const visualsContainer = document.getElementById('visualsContainer');
+      const waveformBars = document.getElementById('waveformBars');
+      const curveCanvas = document.getElementById('curveCanvas');
+
+      if (audioPlayer) {
+        audioPlayer.pause();
+        audioPlayer.removeAttribute('src');
+        audioPlayer.load();
+      }
+
+      if (playerSection) {
+        playerSection.style.display = 'none';
+      }
+      if (visualsContainer) {
+        visualsContainer.style.display = 'none';
+      }
+      if (waveformBars) {
+        waveformBars.innerHTML = '';
+      }
+      if (curveCanvas) {
+        const ctx = curveCanvas.getContext('2d');
+        ctx.clearRect(0, 0, curveCanvas.width, curveCanvas.height);
+      }
+
+      currentAudioBuffer = null;
+      waveformPeaks = [];
+      dynamicsData = [];
+      tempoData = [];
+      isOverallLowConfidence = false;
+
+      document.getElementById('valRaga').innerText = '-';
+      document.getElementById('valStart').innerText = '-';
+      document.getElementById('valTarget').innerText = '-';
+      document.getElementById('valTempo').innerText = '-';
+      document.getElementById('clipDurationBadge').innerText = '';
+      document.getElementById('chipAvgTempo').innerText = '-';
+      document.getElementById('chipPeakLoudness').innerText = '-';
+      document.getElementById('chipClipLength').innerText = '-';
+      document.getElementById('currentTimeDisplay').innerText = '00:00';
+      document.getElementById('totalTimeDisplay').innerText = '00:00';
+      document.getElementById('customScrubber').value = 0;
+      document.getElementById('playIcon').innerHTML = '&#9654;';
+    }
+
     async function submitPrompt() {
       const promptInput = document.getElementById('promptInput');
       const promptText = promptInput.value.trim();
       if (!promptText) return;
 
       const loader = document.getElementById('loader');
-      const alertBox = document.getElementById('alertBox');
       const playerSection = document.getElementById('playerSection');
       const audioPlayer = document.getElementById('audioPlayer');
 
-      // Reset display
+      // Clear any previous result so an old clip does not stay on screen
+      clearResults();
       loader.style.display = 'block';
-      alertBox.style.display = 'none';
-      playerSection.style.display = 'none';
-      audioPlayer.pause();
-      document.getElementById('playIcon').innerHTML = '&#9654;';
 
       try {
         const response = await fetch('/api/generate', {
@@ -680,7 +707,6 @@
           const streamUrl = `${data.audio_url}?v=${timestamp}`;
           audioPlayer.src = streamUrl;
           playerSection.style.display = 'flex';
-          alertBox.style.display = 'none';
 
           // Web Audio analysis
           analyzeAndDisplayClip(streamUrl, data.raga_display || data.detected_raga, data.target_emotion);
@@ -692,18 +718,12 @@
             document.getElementById('playIcon').innerHTML = '&#9654;';
           });
         } else {
-          // Show message from step 4 instead of the player
-          playerSection.style.display = 'none';
-          alertBox.className = 'alert alert-error';
-          alertBox.innerText = data.message || 'Unable to retrieve a matching clip.';
-          alertBox.style.display = 'block';
+          // When no clip plays, show nothing
+          clearResults();
         }
       } catch (err) {
         loader.style.display = 'none';
-        playerSection.style.display = 'none';
-        alertBox.className = 'alert alert-error';
-        alertBox.innerText = 'Network error or server unavailable: ' + err.message;
-        alertBox.style.display = 'block';
+        clearResults();
       }
     }
 
