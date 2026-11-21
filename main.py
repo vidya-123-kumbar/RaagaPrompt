@@ -25,6 +25,12 @@ if not os.path.exists(CLIPS_DIR):
     os.makedirs(CLIPS_DIR, exist_ok=True)
 app.mount("/dataset_clips", StaticFiles(directory=CLIPS_DIR), name="dataset_clips")
 
+# Mount generated_cache directory for synthesized tunes
+CACHE_DIR = "generated_cache"
+if not os.path.exists(CACHE_DIR):
+    os.makedirs(CACHE_DIR, exist_ok=True)
+app.mount("/generated", StaticFiles(directory=CACHE_DIR), name="generated")
+
 class PromptRequest(BaseModel):
     prompt: str
 
@@ -81,7 +87,7 @@ def generate_clip(req: PromptRequest):
 
     if result["success"] and result.get("clip"):
         clip = result["clip"]
-        audio_url = "/" + clip["clip_file"].lstrip("/")
+        audio_url = clip.get("audio_url") or ("/" + clip["clip_file"].lstrip("/"))
         raga_id = result["detected_raga"]
         return {
             "success": True,
@@ -96,7 +102,7 @@ def generate_clip(req: PromptRequest):
             "duration": clip["duration"],
             "tempo": clip["tempo"],
             "energy": clip["energy"],
-            "is_real_recording": True,
+            "is_real_recording": not clip.get("is_generated", False),
             "message": result["message"]
         }
     else:

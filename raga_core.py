@@ -75,6 +75,9 @@ ALL_CANONICAL_EMOTIONS = [
 HIGH_ENERGY_EMOTIONS = {"happy", "energetic", "light"}
 CALM_EMOTIONS = {"peaceful", "sad", "devotional", "romantic"}
 
+# Flag to switch between synthesized tunes and recorded dataset clips
+USE_GENERATED = True
+
 UNSUPPORTED_RAGA_NAMES = [
     "bhairavi", "hameer", "khamaj", "shivaranjini", "shivaranjani",
     "shankarabharanam", "tilak kamod", "purvi", "asavari", "charukeshi",
@@ -409,7 +412,20 @@ def retrieve_clip(
             "message": msg
         }
 
-    # 5. CLIP CHOICE INSIDE THE RAGA (Energy-based sorting & slicing)
+    # 5. TUNE GENERATION OR RECORDED CLIP RETRIEVAL
+    if USE_GENERATED:
+        from tune_engine import get_or_generate_tune_clip
+        clip = get_or_generate_tune_clip(raga, target_emotion, seed)
+        raga_disp = RAGA_DISPLAY_NAMES.get(raga, raga.title())
+        return {
+            "success": True,
+            "clip": clip,
+            "raga": raga,
+            "target_emotion": target_emotion,
+            "message": f"Playing generated tune for raga '{raga_disp}' matching emotion '{target_emotion}'."
+        }
+
+    # 6. RECORDED CLIP CHOICE INSIDE THE RAGA (Energy-based sorting & slicing)
     records = load_dataset_index(index_csv)
     if not records:
         return {

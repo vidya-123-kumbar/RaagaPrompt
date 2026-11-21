@@ -1,11 +1,12 @@
 """
 test_raga_core.py - Unit tests for 25 Indian Classical Ragas exact-match retrieval,
-raga parsing, spelling aliases, edge cases, energy slicing, and deterministic playback.
+raga parsing, spelling aliases, edge cases, energy slicing, and tune engine generation.
 """
 
 import pytest
 import os
 import csv
+import numpy as np
 from raga_core import (
     parse_prompt,
     detect_raga_in_text,
@@ -14,11 +15,18 @@ from raga_core import (
     SUPPORTED_RAGAS,
     ALL_CANONICAL_EMOTIONS,
     HIGH_ENERGY_EMOTIONS,
-    CALM_EMOTIONS
+    CALM_EMOTIONS,
+    USE_GENERATED
+)
+from tune_engine import (
+    generate_tune,
+    swara_to_ratio,
+    get_base_swara,
+    load_raga_notes
 )
 
 def test_every_supported_raga_and_emotion_pair_plays_clip_from_that_raga():
-    """Verify every valid (raga, emotion) pair for all 25 ragas plays a clip from that raga."""
+    """Verify every valid (raga, emotion) pair for all 25 ragas plays/generates a clip from that raga."""
     assert len(SUPPORTED_RAGAS) == 25, f"Expected 25 ragas, found {len(SUPPORTED_RAGAS)}"
     for raga, emotions in SUPPORTED_RAGAS.items():
         for emotion in emotions:
@@ -28,6 +36,51 @@ def test_every_supported_raga_and_emotion_pair_plays_clip_from_that_raga():
             assert clip is not None
             assert clip["raga"] == raga, f"Clip raga {clip['raga']} != requested {raga}"
             assert os.path.exists(clip["clip_file"]), f"File {clip['clip_file']} must exist"
+
+def test_tune_generation_rules_for_all_ragas():
+    """
+    Verify for all supported raga + emotion pairs:
+    1. First and last swaras are Sa.
+    2. Every swara is in that raga's aaroh or avaroh.
+    3. Every upward move is in the aaroh and every downward move is in the avaroh.
+    4. Audio is not silent and duration lasts 30 to 34 s.
+    """
+    notes_db = load_raga_notes()
+    for raga, emotions in SUPPORTED_RAGAS.items():
+        raga_info = notes_db[raga]
+        aaroh_b = set(get_base_swara(t) for t in raga_info["aaroh"])
+        avaroh_b = set(get_base_swara(t) for t in raga_info["avaroh"])
+        all_b = aaroh_b.union(avaroh_b)
+
+        for emo in emotions:
+            samples, sr, swaras = generate_tune(raga, emo, f"test_{raga}_{emo}")
+            dur = len(samples) / sr
+
+            assert 30.0 <= dur <= 34.0, f"{raga}-{emo}: duration {dur} not in [30, 34]"
+            assert np.max(np.abs(samples)) > 0.1, f"{raga}-{emo}: audio is silent"
+            assert swaras[0] == "Sa", f"{raga}-{emo}: first swara {swaras[0]} != Sa"
+            assert swaras[-1] == "Sa", f"{raga}-{emo}: last swara {swaras[-1]} != Sa"
+
+            for s in swaras:
+                assert get_base_swara(s) in all_b, f"{raga}-{emo}: swara {s} not in raga swaras"
+
+            for i in range(len(swaras) - 1):
+                s1, s2 = swaras[i], swaras[i+1]
+                r1, r2 = swara_to_ratio(s1), swara_to_ratio(s2)
+                b2 = get_base_swara(s2)
+                if r2 > r1:
+                    assert b2 in aaroh_b, f"{raga}-{emo}: upward move {s1}->{s2} ({b2}) not in aaroh"
+                elif r2 < r1:
+                    assert b2 in avaroh_b, f"{raga}-{emo}: downward move {s1}->{s2} ({b2}) not in avaroh"
+
+def test_tune_determinism_and_distinct_emotions():
+    """Verify same inputs give identical samples, and different emotions give different samples."""
+    s1, _, _ = generate_tune("yaman", "peaceful", "seed_abc")
+    s2, _, _ = generate_tune("yaman", "peaceful", "seed_abc")
+    assert np.array_equal(s1, s2), "Deterministic generation failed for same inputs"
+
+    s3, _, _ = generate_tune("yaman", "romantic", "seed_abc")
+    assert not np.array_equal(s1, s3), "Different emotions must give different samples"
 
 def test_unsupported_emotion_for_new_raga_plays_nothing():
     """Verify an unsupported emotion for a new raga plays nothing."""
@@ -65,17 +118,14 @@ def test_bhairav_never_matches_bhairavi():
 
 def test_shree_does_not_match_inside_bageshree_or_puriya_dhanashree():
     """Verify 'shree' does not match inside bageshree or puriya dhanashree."""
-    # Bageshree
     raga_bag, is_supp_bag, _ = detect_raga_in_text("I love bageshree so much")
     assert raga_bag == "bageshree"
     assert is_supp_bag is True
 
-    # Puriya Dhanashree
     raga_pd, is_supp_pd, _ = detect_raga_in_text("play puriya dhanashree please")
     assert raga_pd == "puriya_dhanashree"
     assert is_supp_pd is True
 
-    # Standalone Shree
     raga_shree, is_supp_shree, _ = detect_raga_in_text("play shree please")
     assert raga_shree == "shree"
     assert is_supp_shree is True
@@ -149,7 +199,7 @@ def test_accepted_spelling_aliases():
         assert raga == expected_raga, f"Prompt '{prompt}' detected '{raga}', expected '{expected_raga}'"
 
 def test_same_prompt_gives_same_clip():
-    """Verify deterministic retrieval given the same prompt (for both multi-clip and small ragas)."""
+    """Verify deterministic retrieval given the same prompt."""
     prompts = [
         "I am stressed, play raga Yaman to feel calm",
         "make me energetic using Shankara",
@@ -163,13 +213,3 @@ def test_same_prompt_gives_same_clip():
         assert res1["success"] is True, f"Prompt failed: {p}"
         assert res2["success"] is True, f"Prompt failed: {p}"
         assert res1["clip"]["clip_file"] == res2["clip"]["clip_file"]
-
-def test_small_ragas_use_all_clips():
-    """Verify a raga with fewer than 3 clips uses all its clips without index slicing failure."""
-    res_bag_rom = retrieve_clip(raga="bageshree", target_emotion="romantic", seed="test_seed_1")
-    assert res_bag_rom["success"] is True
-    assert res_bag_rom["clip"]["raga"] == "bageshree"
-
-    res_bag_sad = retrieve_clip(raga="bageshree", target_emotion="sad", seed="test_seed_2")
-    assert res_bag_sad["success"] is True
-    assert res_bag_sad["clip"]["raga"] == "bageshree"
