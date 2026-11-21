@@ -2,7 +2,15 @@
   "yaman": {
     "aaroh": [".Ni", "Re", "Ga", "Ma#", "Dha", "Ni", "Sa'"],
     "avaroh": ["Sa'", "Ni", "Dha", "Pa", "Ma#", "Ga", "Re", "Sa"],
-    "vadi": "Ga"
+    "vadi": "Ga",
+    "phrases": [
+      ".Ni Re Ga Re Sa",
+      "Re Ga Ma# Dha Pa",
+      "Ga Ma# Dha Pa",
+      "Ma# Ga Re Sa",
+      "Pa Ma# Ga Re Sa",
+      "Ma# Dha Ni Sa'"
+    ]
   },
   "bhupali": {
     "aaroh": ["Sa", "Re", "Ga", "Pa", "Dha", "Sa'"],
@@ -42,7 +50,14 @@
   "bageshree": {
     "aaroh": ["Sa", "Re", "ga", "Ma", "Dha", "ni", "Sa'"],
     "avaroh": ["Sa'", "ni", "Dha", "Ma", "ga", "Re", "Sa"],
-    "vadi": "Ma"
+    "vadi": "Ma",
+    "phrases": [
+      "Sa Ma Dha ni Dha Ma",
+      "Ma Dha ni Dha Ma",
+      "Ma ga Re Sa",
+      "Dha Ma ga Re Sa",
+      "Sa Ma Dha ni Sa'"
+    ]
   },
   "durga": {
     "aaroh": ["Sa", "Re", "Ma", "Pa", "Dha", "Sa'"],
@@ -97,7 +112,14 @@
   "malkauns": {
     "aaroh": ["Sa", "ga", "Ma", "dha", "ni", "Sa'"],
     "avaroh": ["Sa'", "ni", "dha", "Ma", "ga", "Sa"],
-    "vadi": "Ma"
+    "vadi": "Ma",
+    "phrases": [
+      ".ni Sa ga Ma",
+      "ga Ma dha Ma",
+      "Ma dha ni dha Ma",
+      "ga Ma ga Sa",
+      "Sa' ni dha Ma ga Sa"
+    ]
   },
   "bilawal": {
     "aaroh": ["Sa", "Re", "Ga", "Ma", "Pa", "Dha", "Ni", "Sa'"],

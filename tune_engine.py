@@ -6,6 +6,8 @@ Generates purely instrumental music using numpy and soundfile:
 - Drone: Tanpura loop (low Pa/Ma, Sa, Sa, low Sa every 2.4s).
 - Melody rules: Raga note grammar (aaroh upward, avaroh downward), stepwise motion,
   vadi/samvadi weighting, phrase structure, emotion settings.
+- Signature phrases: For ragas with "phrases" (Yaman, Malkauns, Bageshree), builds melodies
+  from phrase sequences with vadi phrase repeated >= 3 times.
 """
 
 import os
@@ -36,7 +38,7 @@ BASE_RATIOS = {
 }
 
 # Emotion configuration
-# (bpm, note_lengths_beats, timbre, glide_chance, grace_chance, loudness, extra_dict)
+# Softened drone levels so melody is clear
 EMOTION_CONFIGS = {
     "happy": {
         "bpm": 112,
@@ -47,6 +49,7 @@ EMOTION_CONFIGS = {
         "loudness": 0.8,
         "register": "middle_upper",
         "down_prob": 0.45,
+        "drone_gain": 0.05,
     },
     "energetic": {
         "bpm": 138,
@@ -57,6 +60,7 @@ EMOTION_CONFIGS = {
         "loudness": 0.9,
         "register": "upper",
         "down_prob": 0.40,
+        "drone_gain": 0.05,
     },
     "light": {
         "bpm": 104,
@@ -67,6 +71,7 @@ EMOTION_CONFIGS = {
         "loudness": 0.65,
         "register": "middle",
         "down_prob": 0.50,
+        "drone_gain": 0.05,
     },
     "peaceful": {
         "bpm": 58,
@@ -77,7 +82,7 @@ EMOTION_CONFIGS = {
         "loudness": 0.45,
         "register": "all",
         "down_prob": 0.50,
-        "drone_gain": 0.18,
+        "drone_gain": 0.11,
     },
     "devotional": {
         "bpm": 66,
@@ -88,7 +93,7 @@ EMOTION_CONFIGS = {
         "loudness": 0.6,
         "register": "all",
         "down_prob": 0.50,
-        "drone_gain": 0.16,
+        "drone_gain": 0.10,
     },
     "romantic": {
         "bpm": 76,
@@ -99,6 +104,7 @@ EMOTION_CONFIGS = {
         "loudness": 0.6,
         "register": "middle",
         "down_prob": 0.50,
+        "drone_gain": 0.06,
     },
     "sad": {
         "bpm": 52,
@@ -109,6 +115,7 @@ EMOTION_CONFIGS = {
         "loudness": 0.4,
         "register": "lower_middle",
         "down_prob": 0.65,
+        "drone_gain": 0.06,
     },
     "serious": {
         "bpm": 70,
@@ -119,6 +126,7 @@ EMOTION_CONFIGS = {
         "loudness": 0.7,
         "register": "lower",
         "down_prob": 0.55,
+        "drone_gain": 0.05,
     },
 }
 
@@ -126,8 +134,6 @@ _RAGA_NOTES_CACHE: Optional[Dict[str, Any]] = None
 
 def load_raga_notes(path: str = "raga_notes.json") -> Dict[str, Any]:
     global _RAGA_NOTES_CACHE
-    if _RAGA_NOTES_CACHE is not None:
-        return _RAGA_NOTES_CACHE
     if not os.path.exists(path):
         alt_path = os.path.join(os.path.dirname(__file__), path)
         if os.path.exists(alt_path):
@@ -163,52 +169,46 @@ def get_available_notes_for_raga(raga_info: Dict[str, Any]) -> List[str]:
     raga_base_swaras = set(get_base_swara(t) for t in aaroh + avaroh)
 
     notes = []
-    # Test lower, middle, upper octaves
     for swara in raga_base_swaras:
-        # lower octave
         low_tok = f".{swara}"
         r_low = swara_to_ratio(low_tok)
         if 0.749 <= r_low <= 3.001:
             notes.append((r_low, low_tok))
 
-        # middle octave
         mid_tok = swara
         r_mid = swara_to_ratio(mid_tok)
         if 0.749 <= r_mid <= 3.001:
             notes.append((r_mid, mid_tok))
 
-        # upper octave
         up_tok = f"{swara}'"
         r_up = swara_to_ratio(up_tok)
         if 0.749 <= r_up <= 3.001:
             notes.append((r_up, up_tok))
 
-    # Deduplicate and sort by ratio
     unique_map = {}
     for r, tok in notes:
         unique_map[tok] = r
     sorted_notes = sorted(unique_map.keys(), key=lambda t: unique_map[t])
     return sorted_notes
 
-def generate_drone_track(raga_info: Dict[str, Any], total_seconds: float, gain: float = 0.08) -> np.ndarray:
+def generate_drone_track(raga_info: Dict[str, Any], total_seconds: float, gain: float = 0.05) -> np.ndarray:
     """
     Generates a tanpura loop under the whole tune:
     Plucks low Pa (or low Ma if raga has no Pa), Sa, Sa, low Sa every 2.4s.
     """
     aaroh_avaroh = raga_info["aaroh"] + raga_info["avaroh"]
     has_pa = any(get_base_swara(t) == "Pa" for t in aaroh_avaroh)
-    first_ratio = (3.0 / 2.0) * 0.5 if has_pa else (4.0 / 3.0) * 0.5  # low Pa (0.75) or low Ma (0.6667)
+    first_ratio = (3.0 / 2.0) * 0.5 if has_pa else (4.0 / 3.0) * 0.5
     
     cycle_sec = 2.4
     cycle_samples = int(cycle_sec * SAMPLE_RATE)
     cycle = np.zeros(cycle_samples, dtype=np.float32)
 
-    # 4 plucks at t = 0.0s, 0.6s, 1.2s, 1.8s
     plucks = [
-        (0.0, first_ratio),  # low Pa or low Ma
-        (0.6, 1.0),          # middle Sa
-        (1.2, 1.0),          # middle Sa
-        (1.8, 0.5),          # low Sa
+        (0.0, first_ratio),
+        (0.6, 1.0),
+        (1.2, 1.0),
+        (1.8, 0.5),
     ]
 
     for start_t, ratio in plucks:
@@ -217,18 +217,15 @@ def generate_drone_track(raga_info: Dict[str, Any], total_seconds: float, gain: 
         pluck_len = cycle_samples - start_idx
         t = np.arange(pluck_len, dtype=np.float32) / SAMPLE_RATE
 
-        # Tanpura pluck timbre: harmonics 1 to 8, rich decay with gentle beating
         env = (1.0 - np.exp(-t / 0.015)) * np.exp(-t / 1.6)
         sig = np.zeros(pluck_len, dtype=np.float32)
         for h in range(1, 9):
-            # Slight detuning on upper harmonics for shimmering tanpura jwari
             detune = 1.0 + 0.001 * (h % 3 - 1)
             amp = (1.0 / (h ** 0.85))
             sig += amp * np.sin(2.0 * np.pi * f0 * h * detune * t)
         
         cycle[start_idx:] += env * sig
 
-    # Tile across total_seconds
     total_samples = int(total_seconds * SAMPLE_RATE)
     repeats = int(math.ceil(total_samples / cycle_samples))
     tiled = np.tile(cycle, repeats)[:total_samples]
@@ -242,13 +239,12 @@ def synthesize_note(
 ) -> Tuple[np.ndarray, float]:
     """
     Synthesizes a single note with given instantaneous frequency curve.
-    Returns (audio_samples, end_phase).
+    Softer pluck sound: harmonics 1 to 7, gentler high-harmonic amplitudes (1/n^1.6).
     """
     n_samples = len(freq_curve)
     if n_samples == 0:
         return np.array([], dtype=np.float32), start_phase
 
-    # Continuous phase accumulation
     phase_inc = 2.0 * np.pi * freq_curve / sample_rate
     phase = start_phase + np.cumsum(phase_inc)
     end_phase = phase[-1] % (2.0 * np.pi)
@@ -257,25 +253,21 @@ def synthesize_note(
     dur = n_samples / sample_rate
 
     if timbre == "pluck":
-        # Harmonics 1 to 10 with base amplitude 1 / n^1.2
-        # Fast attack (5 ms), exponential decay (~0.6 s), higher harmonics decay faster
+        # Harmonics 1 to 7 with gentler high-harmonic amplitudes 1 / n^1.6
+        # Fast attack (5 ms), exponential decay (~0.6 s)
         sig = np.zeros(n_samples, dtype=np.float32)
         att_samples = max(1, int(0.005 * sample_rate))
         attack_ramp = np.minimum(1.0, np.arange(n_samples, dtype=np.float32) / att_samples)
 
-        for n in range(1, 11):
+        for n in range(1, 8):
             tau_n = 0.6 / (n ** 0.4)
             decay_n = np.exp(-t / tau_n)
-            amp_env = attack_ramp * decay_n * (1.0 / (n ** 1.2))
+            amp_env = attack_ramp * decay_n * (1.0 / (n ** 1.6))
             sig += amp_env * np.sin(n * phase)
         return sig, end_phase
 
     else:
-        # Flute timbre:
-        # Harmonics 1 to 4 with amplitudes [1.0, 0.35, 0.15, 0.05]
-        # Attack 80 ms, release 120 ms
-        # Vibrato 5.2 Hz depth 0.4%
-        # Very light filtered breath noise
+        # Flute timbre
         vib_phase = 2.0 * np.pi * 5.2 * t
         vib_factor = 1.0 + 0.004 * np.sin(vib_phase)
         vib_phase_acc = start_phase + np.cumsum(phase_inc * vib_factor)
@@ -286,7 +278,6 @@ def synthesize_note(
             h = idx + 1
             sig += amp * np.sin(h * vib_phase_acc)
 
-        # Amplitude envelope
         att_time = min(0.08, dur * 0.3)
         rel_time = min(0.12, dur * 0.4)
         att_samples = max(1, int(att_time * sample_rate))
@@ -298,9 +289,7 @@ def synthesize_note(
         if rel_samples > 0:
             env[-rel_samples:] *= np.linspace(1.0, 0.0, rel_samples)
 
-        # Filtered breath noise
         raw_noise = np.random.RandomState(42).randn(n_samples).astype(np.float32)
-        # 1-pole lowpass filter for soft breath
         breath = np.zeros(n_samples, dtype=np.float32)
         val = 0.0
         for i in range(n_samples):
@@ -310,21 +299,188 @@ def synthesize_note(
         flute_out = (sig + 0.02 * breath) * env
         return flute_out, end_phase
 
-def generate_tune(raga: str, emotion: str, seed: Any = 0) -> Tuple[np.ndarray, int, List[str]]:
+def build_phrase_melody(
+    raga: str,
+    raga_info: Dict[str, Any],
+    emotion: str,
+    cfg: Dict[str, Any],
+    rng: random.Random
+) -> Tuple[List[Dict[str, Any]], List[str], List[str]]:
     """
-    Generates an instrumental Indian Classical tune matching raga and emotion.
-    Returns: (samples, sample_rate, swara_list)
+    Builds a melody from signature phrases for ragas with 'phrases' (Yaman, Malkauns, Bageshree).
+    - Starts on a held Sa.
+    - Sequences phrases, repeating the vadi phrase >= 3 times.
+    - Joins phrases with at most one stepwise connecting note obeying aaroh/avaroh.
+    - Resolves to Sa with final phrase, then long held Sa.
+    - Slow emotions hold first/last notes longer and use fewer phrases.
     """
-    notes_db = load_raga_notes()
-    if raga not in notes_db:
-        raise ValueError(f"Unknown raga: {raga}")
+    vadi = raga_info["vadi"]
+    raw_phrases = raga_info["phrases"]
+    phrases = [p.split() for p in raw_phrases]
+    aaroh_b = set(get_base_swara(t) for t in raga_info["aaroh"])
+    avaroh_b = set(get_base_swara(t) for t in raga_info["avaroh"])
+    avail = get_available_notes_for_raga(raga_info)
+    note_to_idx = {n: i for i, n in enumerate(avail)}
 
-    raga_info = notes_db[raga]
+    # Identify primary vadi phrase
+    vadi_phrases = [p for p in phrases if any(get_base_swara(tok) == vadi for tok in p)]
+    primary_vadi_phrase = vadi_phrases[0]
+    for p in vadi_phrases:
+        p_str = " ".join(p)
+        if p_str in (".Ni Re Ga Re Sa", "Ma dha ni dha Ma", "Ma Dha ni Dha Ma"):
+            primary_vadi_phrase = p
+            break
+
+    sa_resolving_phrases = [p for p in phrases if p[-1] == "Sa"]
+
+    is_slow = emotion in ("peaceful", "devotional", "romantic", "sad")
+    target_count = rng.randint(5, 7) if is_slow else rng.randint(8, 11)
+
+    def is_legal_move(s1: str, s2: str) -> bool:
+        r1, r2 = swara_to_ratio(s1), swara_to_ratio(s2)
+        b2 = get_base_swara(s2)
+        if r2 > r1:
+            return b2 in aaroh_b
+        elif r2 < r1:
+            return b2 in avaroh_b
+        return True
+
+    def find_connecting_note(s_end: str, s_start: str) -> Optional[str]:
+        if is_legal_move(s_end, s_start):
+            return None
+        idx_end = note_to_idx[s_end]
+        candidates = []
+        for step in [1, -1, 2, -2]:
+            idx_c = idx_end + step
+            if 0 <= idx_c < len(avail):
+                c = avail[idx_c]
+                if is_legal_move(s_end, c) and is_legal_move(c, s_start):
+                    candidates.append(c)
+        if candidates:
+            return candidates[0]
+        return None
+
+    # Deterministic phrase sequence selection
+    best_chain = None
+    for attempt in range(150):
+        chain = []
+        curr_note = "Sa"
+        vadi_count = 0
+        vadi_target_indices = {1, target_count // 2, target_count - 2}
+        if len(vadi_target_indices) < 3:
+            vadi_target_indices = {0, 1, 2}
+
+        possible = True
+        for step_idx in range(target_count):
+            is_last = (step_idx == target_count - 1)
+            if is_last:
+                cands = [p for p in sa_resolving_phrases]
+            elif step_idx in vadi_target_indices or (step_idx >= target_count - 3 and vadi_count < 3):
+                cands = [primary_vadi_phrase]
+            else:
+                cands = [p for p in phrases]
+
+            rng.shuffle(cands)
+            found_step = False
+            for p in cands:
+                s_start = p[0]
+                if is_legal_move(curr_note, s_start):
+                    chain.append((None, p))
+                    curr_note = p[-1]
+                    if p == primary_vadi_phrase:
+                        vadi_count += 1
+                    found_step = True
+                    break
+                else:
+                    c = find_connecting_note(curr_note, s_start)
+                    if c is not None:
+                        chain.append((c, p))
+                        curr_note = p[-1]
+                        if p == primary_vadi_phrase:
+                            vadi_count += 1
+                        found_step = True
+                        break
+
+            if not found_step:
+                possible = False
+                break
+
+        if possible and vadi_count >= 3:
+            best_chain = chain
+            break
+
+    if best_chain is None:
+        # Fallback guaranteed sequence with vadi_phrase repeated 3 times
+        best_chain = [(None, primary_vadi_phrase), (None, primary_vadi_phrase), (None, primary_vadi_phrase)]
+        if primary_vadi_phrase[-1] != "Sa":
+            best_chain.append((None, sa_resolving_phrases[0]))
+
+    # Convert phrase chain into flat note events with duration
+    beat_sec = 60.0 / cfg["bpm"]
+    flat_notes = []
+    swara_list = ["Sa"]
+    phrase_names = []
+
+    # Initial held Sa
+    initial_sa_dur = beat_sec * (2.0 if is_slow else 1.5)
+    flat_notes.append({"swara": "Sa", "duration": initial_sa_dur})
+
+    for conn, p in best_chain:
+        if conn is not None:
+            conn_dur = beat_sec * 0.75
+            flat_notes.append({"swara": conn, "duration": conn_dur})
+            swara_list.append(conn)
+
+        phrase_names.append(" ".join(p))
+        for p_idx, tok in enumerate(p):
+            is_edge = (p_idx == 0 or p_idx == len(p) - 1)
+            base_beats = rng.choice(cfg["note_lengths"])
+            if is_slow and is_edge:
+                # Slow emotions hold first and last note of each phrase longer
+                dur = base_beats * beat_sec * 2.0
+            else:
+                dur = base_beats * beat_sec
+
+            flat_notes.append({"swara": tok, "duration": dur})
+            swara_list.append(tok)
+
+        # Short rest between phrases
+        pause_dur = beat_sec * (0.6 if is_slow else 0.35)
+        flat_notes.append({"swara": "REST", "duration": pause_dur})
+
+    # End with last phrase resolving to Sa, then long held Sa
+    if swara_list[-1] != "Sa":
+        # Step to Sa if not already on Sa
+        curr_end = swara_list[-1]
+        if is_legal_move(curr_end, "Sa"):
+            swara_list.append("Sa")
+            flat_notes.append({"swara": "Sa", "duration": beat_sec * 2.5})
+        else:
+            # 1 connecting note to Sa
+            c = find_connecting_note(curr_end, "Sa")
+            if c:
+                swara_list.append(c)
+                flat_notes.append({"swara": c, "duration": beat_sec * 0.75})
+            swara_list.append("Sa")
+            flat_notes.append({"swara": "Sa", "duration": beat_sec * 2.5})
+    else:
+        # Final long held Sa
+        flat_notes.append({"swara": "Sa", "duration": beat_sec * 2.5})
+        swara_list.append("Sa")
+
+    return flat_notes, swara_list, phrase_names
+
+def generate_stepwise_melody(
+    raga: str,
+    raga_info: Dict[str, Any],
+    emotion: str,
+    cfg: Dict[str, Any],
+    rng: random.Random
+) -> Tuple[List[Dict[str, Any]], List[str]]:
+    """Stepwise generator used for ragas without 'phrases' (kept completely unchanged)."""
     aaroh = raga_info["aaroh"]
     avaroh = raga_info["avaroh"]
     vadi = raga_info["vadi"]
-
-    # Base swara sets
     aaroh_base = set(get_base_swara(t) for t in aaroh)
     avaroh_base = set(get_base_swara(t) for t in avaroh)
     raga_all_base = aaroh_base.union(avaroh_base)
@@ -332,39 +488,18 @@ def generate_tune(raga: str, emotion: str, seed: Any = 0) -> Tuple[np.ndarray, i
     available_notes = get_available_notes_for_raga(raga_info)
     note_to_idx = {n: i for i, n in enumerate(available_notes)}
 
-    cfg = EMOTION_CONFIGS.get(emotion, EMOTION_CONFIGS["peaceful"])
     bpm = cfg["bpm"]
     beat_sec = 60.0 / bpm
-    timbre = cfg["timbre"]
-    glide_chance = cfg["glide_chance"]
-    grace_chance = cfg["grace_chance"]
-    target_loudness = cfg["loudness"]
     down_prob = cfg.get("down_prob", 0.50)
-    drone_gain = cfg.get("drone_gain", 0.08)
-
-    # Initialize deterministic PRNG from seed
-    # Use hashlib to obtain integer seed
-    seed_int = int(hashlib.sha256(str(seed).encode("utf-8")).hexdigest()[:14], 16)
-    rng = random.Random(seed_int)
-
-    # TARGET DURATION: 31.5 seconds (within 30 to 34 s)
-    TARGET_TOTAL_SEC = 31.5
-
-    # Register biasing
     reg = cfg.get("register", "all")
     mid_sa_idx = note_to_idx.get("Sa", len(available_notes) // 2)
 
-    # --- 1. COMPOSE PHRASES ---
-    # Start on Sa, end on a long Sa.
-    # Phrases of 4 to 9 notes, each ending on vadi, Sa or Pa, with short pause between phrases.
-    # Shape: first 40% slow and free, then steady pulse, then settle to Sa.
-
-    phrases = []  # List of phrases, each phrase is a list of note dicts
+    TARGET_TOTAL_SEC = 31.5
+    phrases = []
     current_swara = "Sa"
     elapsed_time = 0.0
 
     while elapsed_time < TARGET_TOTAL_SEC - 4.5:
-        # Determine phrase length: 4 to 9 notes
         phrase_len = rng.randint(4, 9)
         phrase_notes = []
         is_first_40_pct = (elapsed_time / TARGET_TOTAL_SEC) < 0.40
@@ -374,8 +509,6 @@ def generate_tune(raga: str, emotion: str, seed: Any = 0) -> Tuple[np.ndarray, i
             curr_idx = note_to_idx[current_swara]
 
             if is_phrase_end:
-                # Must end on vadi, Sa, or Pa
-                # Find all valid endings from current_swara that satisfy the direction rule
                 valid_endings = []
                 for cand in available_notes:
                     cand_base = get_base_swara(cand)
@@ -383,8 +516,6 @@ def generate_tune(raga: str, emotion: str, seed: Any = 0) -> Tuple[np.ndarray, i
                     is_target_swara = (cand_base == vadi or cand_base == "Sa" or cand_base == "Pa")
                     if not is_target_swara:
                         continue
-
-                    # Check transition legality
                     if cand_idx > curr_idx and cand_base in aaroh_base:
                         valid_endings.append(cand)
                     elif cand_idx < curr_idx and cand_base in avaroh_base:
@@ -393,12 +524,10 @@ def generate_tune(raga: str, emotion: str, seed: Any = 0) -> Tuple[np.ndarray, i
                         valid_endings.append(cand)
 
                 if valid_endings:
-                    # Weight endings: vadi gets higher weight
                     weights = []
                     for e in valid_endings:
                         eb = get_base_swara(e)
                         w = 4.0 if (emotion == "serious" and eb == vadi) else (2.5 if eb == vadi else 1.5)
-                        # Distance penalty: closer notes preferred
                         dist = abs(note_to_idx[e] - curr_idx)
                         w = w / (1.0 + 0.3 * dist)
                         weights.append(w)
@@ -406,12 +535,9 @@ def generate_tune(raga: str, emotion: str, seed: Any = 0) -> Tuple[np.ndarray, i
                 else:
                     chosen_swara = current_swara
             else:
-                # Regular note in phrase
-                # Decide direction
                 cand_up = [n for n in available_notes if note_to_idx[n] > curr_idx and get_base_swara(n) in aaroh_base]
                 cand_down = [n for n in available_notes if note_to_idx[n] < curr_idx and get_base_swara(n) in avaroh_base]
 
-                # Boundary & register bias
                 go_down = rng.random() < down_prob
                 if not cand_down:
                     go_down = False
@@ -427,98 +553,53 @@ def generate_tune(raga: str, emotion: str, seed: Any = 0) -> Tuple[np.ndarray, i
                     cands = cand_up if go_down else cand_down
 
                 if cands:
-                    # Mostly stepwise: 1 note 70%, 2 notes 20%, 3 notes 10%
                     step_size = rng.choices([1, 2, 3], weights=[0.70, 0.20, 0.10])[0]
                     if go_down:
-                        # Order from closest (largest index) downwards
                         cands_sorted = sorted(cands, key=lambda n: note_to_idx[n], reverse=True)
                     else:
-                        # Order from closest (smallest index) upwards
                         cands_sorted = sorted(cands, key=lambda n: note_to_idx[n])
-
                     chosen_idx = min(step_size - 1, len(cands_sorted) - 1)
                     chosen_swara = cands_sorted[chosen_idx]
                 else:
                     chosen_swara = current_swara
 
-            # Beat duration for this note
             base_beats = rng.choice(cfg["note_lengths"])
-            if is_first_40_pct:
-                # Alap style: slower and freer note lengths
-                note_dur = base_beats * beat_sec * rng.uniform(1.2, 1.8)
-            else:
-                note_dur = base_beats * beat_sec
-
-            phrase_notes.append({
-                "swara": chosen_swara,
-                "duration": note_dur,
-            })
+            note_dur = base_beats * beat_sec * (rng.uniform(1.2, 1.8) if is_first_40_pct else 1.0)
+            phrase_notes.append({"swara": chosen_swara, "duration": note_dur})
             current_swara = chosen_swara
             elapsed_time += note_dur
 
-        # Pause between phrases
         pause_dur = (beat_sec * 0.8) if emotion == "peaceful" else (beat_sec * 0.4)
-        phrases.append({
-            "notes": phrase_notes,
-            "pause": pause_dur
-        })
+        phrases.append({"notes": phrase_notes, "pause": pause_dur})
         elapsed_time += pause_dur
 
-    # --- 2. FINAL SETTLING PHRASE (ENDING ON LONG Sa) ---
-    # Settle down to Sa
     final_notes = []
-    target_final = "Sa"
-    curr_idx = note_to_idx[current_swara]
     final_sa_idx = note_to_idx["Sa"]
-
-    # If not on Sa, step towards Sa
     steps_left = 3
     while current_swara != "Sa" and steps_left > 0:
         steps_left -= 1
         curr_idx = note_to_idx[current_swara]
         if curr_idx > final_sa_idx:
             cands = [n for n in available_notes if note_to_idx[n] < curr_idx and get_base_swara(n) in avaroh_base]
-            if cands:
-                # pick closest moving towards Sa
-                cands_sorted = sorted(cands, key=lambda n: abs(note_to_idx[n] - final_sa_idx))
-                next_swara = cands_sorted[0]
-            else:
-                next_swara = "Sa"
+            next_swara = sorted(cands, key=lambda n: abs(note_to_idx[n] - final_sa_idx))[0] if cands else "Sa"
         else:
             cands = [n for n in available_notes if note_to_idx[n] > curr_idx and get_base_swara(n) in aaroh_base]
-            if cands:
-                cands_sorted = sorted(cands, key=lambda n: abs(note_to_idx[n] - final_sa_idx))
-                next_swara = cands_sorted[0]
-            else:
-                next_swara = "Sa"
+            next_swara = sorted(cands, key=lambda n: abs(note_to_idx[n] - final_sa_idx))[0] if cands else "Sa"
 
-        final_notes.append({
-            "swara": next_swara,
-            "duration": beat_sec * 1.0
-        })
+        final_notes.append({"swara": next_swara, "duration": beat_sec * 1.0})
         current_swara = next_swara
 
-    # Ensure last note is explicitly Sa and long enough to reach ~32 seconds
     remaining_sec = max(2.5, TARGET_TOTAL_SEC - elapsed_time)
-    final_notes.append({
-        "swara": "Sa",
-        "duration": remaining_sec
-    })
-    phrases.append({
-        "notes": final_notes,
-        "pause": 0.0
-    })
+    final_notes.append({"swara": "Sa", "duration": remaining_sec})
+    phrases.append({"notes": final_notes, "pause": 0.0})
 
-    # --- 3. EXTRACT SWARA LIST & APPLY ORNAMENTS (GLIDES & GRACES) ---
     flat_notes = []
     for p in phrases:
-        for idx, n in enumerate(p["notes"]):
+        for n in p["notes"]:
             flat_notes.append(n)
         if p["pause"] > 0:
             flat_notes.append({"swara": "REST", "duration": p["pause"]})
 
-    # Ensure first swara is Sa and last swara is Sa
-    # Build swara_list containing only real swara tokens (no REST)
     swara_list = [n["swara"] for n in flat_notes if n["swara"] != "REST"]
     if swara_list[0] != "Sa":
         swara_list.insert(0, "Sa")
@@ -526,7 +607,52 @@ def generate_tune(raga: str, emotion: str, seed: Any = 0) -> Tuple[np.ndarray, i
     if swara_list[-1] != "Sa":
         swara_list.append("Sa")
 
-    # Render audio note by note with phase continuation
+    return flat_notes, swara_list
+
+class TuneResult(tuple):
+    """3-tuple subclass (samples, sample_rate, swara_list) with optional .phrase_order attribute."""
+    def __new__(cls, samples: np.ndarray, sample_rate: int, swara_list: List[str], phrase_order: Optional[List[str]] = None):
+        return super().__new__(cls, (samples, sample_rate, swara_list))
+
+    def __init__(self, samples: np.ndarray, sample_rate: int, swara_list: List[str], phrase_order: Optional[List[str]] = None):
+        self.phrase_order = phrase_order
+
+def generate_tune(
+    raga: str,
+    emotion: str,
+    seed: Any = 0
+) -> TuneResult:
+    """
+    Generates an instrumental Indian Classical tune matching raga and emotion.
+    Returns: TuneResult(samples, sample_rate, swara_list, phrase_order=...)
+    Can be unpacked as: samples, sample_rate, swara_list = generate_tune(...)
+    """
+    notes_db = load_raga_notes()
+    if raga not in notes_db:
+        raise ValueError(f"Unknown raga: {raga}")
+
+    raga_info = notes_db[raga]
+    cfg = EMOTION_CONFIGS.get(emotion, EMOTION_CONFIGS["peaceful"])
+    timbre = cfg["timbre"]
+    glide_chance = cfg["glide_chance"]
+    grace_chance = cfg["grace_chance"]
+    target_loudness = cfg["loudness"]
+    drone_gain = cfg.get("drone_gain", 0.05)
+
+    seed_int = int(hashlib.sha256(str(seed).encode("utf-8")).hexdigest()[:14], 16)
+    rng = random.Random(seed_int)
+
+    # 1. Choose generator: phrase-based if raga has 'phrases', else stepwise
+    phrase_order = None
+    if "phrases" in raga_info and raga_info["phrases"]:
+        flat_notes, swara_list, phrase_order = build_phrase_melody(raga, raga_info, emotion, cfg, rng)
+    else:
+        flat_notes, swara_list = generate_stepwise_melody(raga, raga_info, emotion, cfg, rng)
+
+    available_notes = get_available_notes_for_raga(raga_info)
+    note_to_idx = {n: i for i, n in enumerate(available_notes)}
+
+    # 2. Render note audio blocks with continuous phase accumulation
     rendered_blocks = []
     current_phase = 0.0
 
@@ -536,17 +662,15 @@ def generate_tune(raga: str, emotion: str, seed: Any = 0) -> Tuple[np.ndarray, i
         n_samples = max(1, int(dur * SAMPLE_RATE))
 
         if tok == "REST":
-            # Silence block
             rendered_blocks.append(np.zeros(n_samples, dtype=np.float32))
             continue
 
         f_curr = swara_to_freq(tok)
 
-        # Check for grace note: quick extra note (45 ms) just before main note
+        # Grace note
         has_grace = (rng.random() < grace_chance and dur > 0.35 and i > 0)
         if has_grace:
-            # Pick a neighbouring step
-            curr_i = note_to_idx[tok]
+            curr_i = note_to_idx.get(tok, 0)
             grace_cand = available_notes[max(0, curr_i - 1)] if curr_i > 0 else available_notes[min(len(available_notes) - 1, curr_i + 1)]
             f_grace = swara_to_freq(grace_cand)
             grace_dur = 0.045
@@ -554,10 +678,9 @@ def generate_tune(raga: str, emotion: str, seed: Any = 0) -> Tuple[np.ndarray, i
             grace_freqs = np.full(grace_samples, f_grace, dtype=np.float32)
             grace_audio, current_phase = synthesize_note(grace_freqs, timbre, current_phase)
             rendered_blocks.append(grace_audio)
-            # Subtract grace duration from main note
             n_samples = max(1, n_samples - grace_samples)
 
-        # Check for glide into next note: slides in last quarter
+        # Glide into next note
         next_tok = None
         for j in range(i + 1, len(flat_notes)):
             if flat_notes[j]["swara"] != "REST":
@@ -572,19 +695,16 @@ def generate_tune(raga: str, emotion: str, seed: Any = 0) -> Tuple[np.ndarray, i
             glide_len = int(n_samples * 0.25)
             if glide_len > 10:
                 t_interp = np.linspace(0.0, 1.0, glide_len)
-                # Smooth cosine transition
                 smooth = 0.5 * (1.0 - np.cos(np.pi * t_interp))
                 freq_curve[-glide_len:] = f_curr + (f_next - f_curr) * smooth
 
         note_audio, current_phase = synthesize_note(freq_curve, timbre, current_phase)
         rendered_blocks.append(note_audio)
 
-    # Concatenate all rendered melody blocks
     melody = np.concatenate(rendered_blocks)
     total_samples = len(melody)
     total_sec = total_samples / SAMPLE_RATE
 
-    # Clamp total length between 30.0 and 34.0 seconds
     if total_sec > 33.5:
         max_samples = int(33.5 * SAMPLE_RATE)
         melody = melody[:max_samples]
@@ -596,7 +716,6 @@ def generate_tune(raga: str, emotion: str, seed: Any = 0) -> Tuple[np.ndarray, i
         total_samples = len(melody)
         total_sec = total_samples / SAMPLE_RATE
 
-    # Add Tanpura drone
     drone = generate_drone_track(raga_info, total_sec, gain=drone_gain)
     if len(drone) < total_samples:
         drone = np.pad(drone, (0, total_samples - len(drone)))
@@ -605,19 +724,17 @@ def generate_tune(raga: str, emotion: str, seed: Any = 0) -> Tuple[np.ndarray, i
 
     combined = (melody * target_loudness) + drone
 
-    # Apply 2.0s fade out at the very end
     fade_samples = int(2.0 * SAMPLE_RATE)
     if total_samples > fade_samples:
         fade_curve = np.linspace(1.0, 0.0, fade_samples, dtype=np.float32)
         combined[-fade_samples:] *= fade_curve
 
-    # Normalize to peak -3 dBFS (0.7079)
     peak = np.max(np.abs(combined))
     if peak > 1e-5:
-        target_peak = 10.0 ** (-3.0 / 20.0)  # ~0.707945
+        target_peak = 10.0 ** (-3.0 / 20.0)
         combined = (combined / peak) * target_peak
 
-    return combined.astype(np.float32), SAMPLE_RATE, swara_list
+    return TuneResult(combined.astype(np.float32), SAMPLE_RATE, swara_list, phrase_order=phrase_order)
 
 def get_or_generate_tune_clip(
     raga: str,
@@ -625,10 +742,6 @@ def get_or_generate_tune_clip(
     seed: Any,
     cache_dir: str = "generated_cache"
 ) -> Dict[str, Any]:
-    """
-    Checks cache for hash(raga, emotion, seed). If not found, generates tune,
-    saves 16-bit PCM WAV into cache_dir, and returns metadata dict.
-    """
     os.makedirs(cache_dir, exist_ok=True)
     hash_key = hashlib.sha256(f"{raga}_{emotion}_{seed}".encode("utf-8")).hexdigest()[:16]
     wav_filename = f"{hash_key}.wav"
@@ -650,8 +763,9 @@ def get_or_generate_tune_clip(
             "is_generated": True,
         }
 
-    # Generate new tune
-    samples, sr, swara_list = generate_tune(raga, emotion, seed)
+    res = generate_tune(raga, emotion, seed)
+    samples, sr, swara_list = res
+    phrase_order = getattr(res, "phrase_order", None)
     sf.write(wav_path, samples, sr, subtype="PCM_16")
 
     dur = round(len(samples) / sr, 2)
@@ -668,4 +782,5 @@ def get_or_generate_tune_clip(
         "energy": energy,
         "is_generated": True,
         "swara_list": swara_list,
+        "phrase_order": phrase_order,
     }

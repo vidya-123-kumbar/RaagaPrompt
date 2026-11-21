@@ -82,6 +82,47 @@ def test_tune_determinism_and_distinct_emotions():
     s3, _, _ = generate_tune("yaman", "romantic", "seed_abc")
     assert not np.array_equal(s1, s3), "Different emotions must give different samples"
 
+def test_phrase_based_tunes_signature_phrases():
+    """
+    Verify phrase-based tunes for Yaman, Malkauns, Bageshree:
+    1. Start and end on Sa.
+    2. The vadi phrase appears at least 3 times.
+    3. Same inputs give identical samples.
+    4. Different emotions give different samples.
+    """
+    notes_db = load_raga_notes()
+    ragas_to_test = ["yaman", "malkauns", "bageshree"]
+    vadi_phrases = {
+        "yaman": ".Ni Re Ga Re Sa",
+        "malkauns": "Ma dha ni dha Ma",
+        "bageshree": "Ma Dha ni Dha Ma",
+    }
+
+    for raga in ragas_to_test:
+        emotions = SUPPORTED_RAGAS[raga]
+        for emo in emotions:
+            res = generate_tune(raga, emo, f"seed_{raga}_{emo}")
+            samples, sr, swaras = res
+            phrase_order = getattr(res, "phrase_order", None)
+
+            assert swaras[0] == "Sa", f"{raga}-{emo} must start on Sa"
+            assert swaras[-1] == "Sa", f"{raga}-{emo} must end on Sa"
+            assert phrase_order is not None, f"{raga}-{emo} must have phrase_order"
+
+            v_phrase = vadi_phrases[raga]
+            count = sum(1 for p in phrase_order if p == v_phrase)
+            assert count >= 3, f"{raga}-{emo}: vadi phrase '{v_phrase}' appeared {count} times, expected >= 3"
+
+            # Same inputs give identical samples
+            res_repeat = generate_tune(raga, emo, f"seed_{raga}_{emo}")
+            assert np.array_equal(samples, res_repeat[0]), f"{raga}-{emo}: determinism check failed"
+
+        # Different emotions give different samples
+        if len(emotions) >= 2:
+            res_emo1 = generate_tune(raga, emotions[0], "same_seed")
+            res_emo2 = generate_tune(raga, emotions[1], "same_seed")
+            assert not np.array_equal(res_emo1[0], res_emo2[0]), f"{raga}: different emotions must produce different samples"
+
 def test_unsupported_emotion_for_new_raga_plays_nothing():
     """Verify an unsupported emotion for a new raga plays nothing."""
     # Malkauns supports serious, devotional -> happy should fail
