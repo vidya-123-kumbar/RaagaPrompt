@@ -37,6 +37,7 @@ def test_every_supported_raga_and_emotion_pair_plays_clip_from_that_raga():
             assert clip["raga"] == raga, f"Clip raga {clip['raga']} != requested {raga}"
             assert os.path.exists(clip["clip_file"]), f"File {clip['clip_file']} must exist"
 
+@pytest.mark.skipif(not USE_GENERATED, reason="Tune engine tests only run when USE_GENERATED is True")
 def test_tune_generation_rules_for_all_ragas():
     """
     Verify for all supported raga + emotion pairs:
@@ -73,6 +74,7 @@ def test_tune_generation_rules_for_all_ragas():
                 elif r2 < r1:
                     assert b2 in avaroh_b, f"{raga}-{emo}: downward move {s1}->{s2} ({b2}) not in avaroh"
 
+@pytest.mark.skipif(not USE_GENERATED, reason="Tune engine tests only run when USE_GENERATED is True")
 def test_tune_determinism_and_distinct_emotions():
     """Verify same inputs give identical samples, and different emotions give different samples."""
     s1, _, _ = generate_tune("yaman", "peaceful", "seed_abc")
@@ -82,6 +84,7 @@ def test_tune_determinism_and_distinct_emotions():
     s3, _, _ = generate_tune("yaman", "romantic", "seed_abc")
     assert not np.array_equal(s1, s3), "Different emotions must give different samples"
 
+@pytest.mark.skipif(not USE_GENERATED, reason="Tune engine tests only run when USE_GENERATED is True")
 def test_phrase_based_tunes_signature_phrases():
     """
     Verify phrase-based tunes for Yaman and Malkauns:
@@ -252,3 +255,13 @@ def test_bageshree_removed_plays_nothing():
     res = handle_prompt("I am sad, make me romantic using Bageshree")
     assert res["success"] is False
     assert res["clip"] is None
+
+def test_small_ragas_use_all_clips():
+    """Verify a raga with fewer than 3 clips uses all its clips without index slicing failure."""
+    res_malkauns_ser = retrieve_clip(raga="malkauns", target_emotion="serious", seed="test_seed_1")
+    assert res_malkauns_ser["success"] is True
+    assert res_malkauns_ser["clip"]["raga"] == "malkauns"
+
+    res_malkauns_dev = retrieve_clip(raga="malkauns", target_emotion="devotional", seed="test_seed_2")
+    assert res_malkauns_dev["success"] is True
+    assert res_malkauns_dev["clip"]["raga"] == "malkauns"

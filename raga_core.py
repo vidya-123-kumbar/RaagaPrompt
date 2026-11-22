@@ -74,7 +74,7 @@ HIGH_ENERGY_EMOTIONS = {"happy", "energetic", "light"}
 CALM_EMOTIONS = {"peaceful", "sad", "devotional", "romantic"}
 
 # Flag to switch between synthesized tunes and recorded dataset clips
-USE_GENERATED = True
+USE_GENERATED = False
 
 UNSUPPORTED_RAGA_NAMES = [
     "bhairavi", "hameer", "khamaj", "shivaranjini", "shivaranjani",
