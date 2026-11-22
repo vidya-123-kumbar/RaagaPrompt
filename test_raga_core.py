@@ -1,12 +1,11 @@
 """
 test_raga_core.py - Unit tests for 24 Indian Classical Ragas exact-match retrieval,
-raga parsing, spelling aliases, edge cases, energy slicing, and tune engine generation.
+raga parsing, spelling aliases, edge cases, energy slicing, and deterministic playback.
 """
 
 import pytest
 import os
 import csv
-import numpy as np
 from raga_core import (
     parse_prompt,
     detect_raga_in_text,
@@ -15,14 +14,7 @@ from raga_core import (
     SUPPORTED_RAGAS,
     ALL_CANONICAL_EMOTIONS,
     HIGH_ENERGY_EMOTIONS,
-    CALM_EMOTIONS,
-    USE_GENERATED
-)
-from tune_engine import (
-    generate_tune,
-    swara_to_ratio,
-    get_base_swara,
-    load_raga_notes
+    CALM_EMOTIONS
 )
 
 def test_every_supported_raga_and_emotion_pair_plays_clip_from_that_raga():
@@ -36,94 +28,6 @@ def test_every_supported_raga_and_emotion_pair_plays_clip_from_that_raga():
             assert clip is not None
             assert clip["raga"] == raga, f"Clip raga {clip['raga']} != requested {raga}"
             assert os.path.exists(clip["clip_file"]), f"File {clip['clip_file']} must exist"
-
-@pytest.mark.skipif(not USE_GENERATED, reason="Tune engine tests only run when USE_GENERATED is True")
-def test_tune_generation_rules_for_all_ragas():
-    """
-    Verify for all supported raga + emotion pairs:
-    1. First and last swaras are Sa.
-    2. Every swara is in that raga's aaroh or avaroh.
-    3. Every upward move is in the aaroh and every downward move is in the avaroh.
-    4. Audio is not silent and duration lasts 30 to 34 s.
-    """
-    notes_db = load_raga_notes()
-    for raga, emotions in SUPPORTED_RAGAS.items():
-        raga_info = notes_db[raga]
-        aaroh_b = set(get_base_swara(t) for t in raga_info["aaroh"])
-        avaroh_b = set(get_base_swara(t) for t in raga_info["avaroh"])
-        all_b = aaroh_b.union(avaroh_b)
-
-        for emo in emotions:
-            samples, sr, swaras = generate_tune(raga, emo, f"test_{raga}_{emo}")
-            dur = len(samples) / sr
-
-            assert 30.0 <= dur <= 34.0, f"{raga}-{emo}: duration {dur} not in [30, 34]"
-            assert np.max(np.abs(samples)) > 0.1, f"{raga}-{emo}: audio is silent"
-            assert swaras[0] == "Sa", f"{raga}-{emo}: first swara {swaras[0]} != Sa"
-            assert swaras[-1] == "Sa", f"{raga}-{emo}: last swara {swaras[-1]} != Sa"
-
-            for s in swaras:
-                assert get_base_swara(s) in all_b, f"{raga}-{emo}: swara {s} not in raga swaras"
-
-            for i in range(len(swaras) - 1):
-                s1, s2 = swaras[i], swaras[i+1]
-                r1, r2 = swara_to_ratio(s1), swara_to_ratio(s2)
-                b2 = get_base_swara(s2)
-                if r2 > r1:
-                    assert b2 in aaroh_b, f"{raga}-{emo}: upward move {s1}->{s2} ({b2}) not in aaroh"
-                elif r2 < r1:
-                    assert b2 in avaroh_b, f"{raga}-{emo}: downward move {s1}->{s2} ({b2}) not in avaroh"
-
-@pytest.mark.skipif(not USE_GENERATED, reason="Tune engine tests only run when USE_GENERATED is True")
-def test_tune_determinism_and_distinct_emotions():
-    """Verify same inputs give identical samples, and different emotions give different samples."""
-    s1, _, _ = generate_tune("yaman", "peaceful", "seed_abc")
-    s2, _, _ = generate_tune("yaman", "peaceful", "seed_abc")
-    assert np.array_equal(s1, s2), "Deterministic generation failed for same inputs"
-
-    s3, _, _ = generate_tune("yaman", "romantic", "seed_abc")
-    assert not np.array_equal(s1, s3), "Different emotions must give different samples"
-
-@pytest.mark.skipif(not USE_GENERATED, reason="Tune engine tests only run when USE_GENERATED is True")
-def test_phrase_based_tunes_signature_phrases():
-    """
-    Verify phrase-based tunes for Yaman and Malkauns:
-    1. Start and end on Sa.
-    2. The vadi phrase appears at least 3 times.
-    3. Same inputs give identical samples.
-    4. Different emotions give different samples.
-    """
-    notes_db = load_raga_notes()
-    ragas_to_test = ["yaman", "malkauns"]
-    vadi_phrases = {
-        "yaman": ".Ni Re Ga Re Sa",
-        "malkauns": "Ma dha ni dha Ma",
-    }
-
-    for raga in ragas_to_test:
-        emotions = SUPPORTED_RAGAS[raga]
-        for emo in emotions:
-            res = generate_tune(raga, emo, f"seed_{raga}_{emo}")
-            samples, sr, swaras = res
-            phrase_order = getattr(res, "phrase_order", None)
-
-            assert swaras[0] == "Sa", f"{raga}-{emo} must start on Sa"
-            assert swaras[-1] == "Sa", f"{raga}-{emo} must end on Sa"
-            assert phrase_order is not None, f"{raga}-{emo} must have phrase_order"
-
-            v_phrase = vadi_phrases[raga]
-            count = sum(1 for p in phrase_order if p == v_phrase)
-            assert count >= 3, f"{raga}-{emo}: vadi phrase '{v_phrase}' appeared {count} times, expected >= 3"
-
-            # Same inputs give identical samples
-            res_repeat = generate_tune(raga, emo, f"seed_{raga}_{emo}")
-            assert np.array_equal(samples, res_repeat[0]), f"{raga}-{emo}: determinism check failed"
-
-        # Different emotions give different samples
-        if len(emotions) >= 2:
-            res_emo1 = generate_tune(raga, emotions[0], "same_seed")
-            res_emo2 = generate_tune(raga, emotions[1], "same_seed")
-            assert not np.array_equal(res_emo1[0], res_emo2[0]), f"{raga}: different emotions must produce different samples"
 
 def test_unsupported_emotion_for_new_raga_plays_nothing():
     """Verify an unsupported emotion for a new raga plays nothing."""
