@@ -1,5 +1,5 @@
 """
-raga_core.py - Exact-match retrieval and parsing for 24 Indian Classical Ragas.
+raga_core.py - Exact-match retrieval and parsing for 19 Indian Classical Ragas.
 Plays a clip ONLY when the detected raga supports the target emotion exactly.
 No substitution, no closest-match, no notes.
 """
@@ -25,16 +25,11 @@ SUPPORTED_RAGAS = {
     "marwa": ["serious", "sad"],
     "bihag": ["romantic", "peaceful"],
     "todi": ["serious", "devotional"],
-    "shree": ["serious", "devotional"],
-    "puriya_dhanashree": ["serious", "sad"],
     "kedar": ["devotional", "peaceful"],
     "darbari_kanada": ["serious", "peaceful"],
     "jaunpuri": ["sad", "serious"],
     "malkauns": ["serious", "devotional"],
-    "bilawal": ["happy", "peaceful"],
-    "jog": ["romantic", "peaceful"],
     "lalit": ["devotional", "serious"],
-    "shankara": ["energetic", "serious"],
     "miya_malhar": ["romantic", "peaceful"],
     "hamsadhwani": ["happy", "light"],
 }
@@ -52,16 +47,11 @@ RAGA_DISPLAY_NAMES = {
     "marwa": "Marwa",
     "bihag": "Bihag",
     "todi": "Todi",
-    "shree": "Shree",
-    "puriya_dhanashree": "Puriya Dhanashree",
     "kedar": "Kedar",
     "darbari_kanada": "Darbari Kanada",
     "jaunpuri": "Jaunpuri",
     "malkauns": "Malkauns",
-    "bilawal": "Bilawal",
-    "jog": "Jog",
     "lalit": "Lalit",
-    "shankara": "Shankara",
     "miya_malhar": "Miya Malhar",
     "hamsadhwani": "Hamsadhwani",
 }
@@ -87,16 +77,11 @@ RAGA_SYNONYMS = {
     "marwa": ["marwa", "marva"],
     "bihag": ["bihag"],
     "todi": ["todi", "toddi"],
-    "shree": ["shree", "shri"],
-    "puriya_dhanashree": ["puriya dhanashree", "puriyadhanashree", "puriya dhanashri", "puriya_dhanashree"],
     "kedar": ["kedar", "kedara"],
     "darbari_kanada": ["darbari kanada", "darbari kannada", "darbari", "darbari_kanada"],
     "jaunpuri": ["jaunpuri"],
     "malkauns": ["malkauns"],
-    "bilawal": ["alhaiya bilawal", "bilawal"],
-    "jog": ["jog"],
     "lalit": ["lalit"],
-    "shankara": ["shankara", "shankra"],
     "miya_malhar": ["miya ki malhar", "miya malhar", "miya_malhar"],
     "hamsadhwani": ["hamsadhwani", "hansadhwani", "hamsadhvani"],
     "yaman": ["yaman", "aimen", "iman", "kalyan"],
@@ -175,9 +160,7 @@ def detect_raga_in_text(text: str) -> Tuple[Optional[str], bool, Optional[str]]:
     """
     Returns (detected_raga_or_name, is_supported, matched_raw_name).
     Whole words only, longest name first, case-insensitive.
-    Checks unsupported names first so 'Bhairavi' never matches 'bhairav',
-    'shankarabharanam' never matches 'shankara', etc.
-    'shree' never matches inside other names (such as puriya dhanashree) due to whole words & longest first.
+    Checks unsupported names first so 'Bhairavi' never matches 'bhairav', etc.
     """
     lower = text.lower()
 
@@ -204,8 +187,6 @@ def detect_raga_in_text(text: str) -> Tuple[Optional[str], bool, Optional[str]]:
             # Extra safety checks
             if raga_id == "bhairav" and "bhairavi" in lower:
                 return "bhairavi", False, "bhairavi"
-            if raga_id == "shankara" and "shankarabharanam" in lower:
-                return "shankarabharanam", False, "shankarabharanam"
             return raga_id, True, m.group(0)
 
     # 3. Check for any other unlisted raga explicitly named (e.g. 'raga <name>', 'raag <name>', 'using <name>')

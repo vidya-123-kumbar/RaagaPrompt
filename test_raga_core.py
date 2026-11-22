@@ -1,5 +1,5 @@
 """
-test_raga_core.py - Unit tests for 24 Indian Classical Ragas exact-match retrieval,
+test_raga_core.py - Unit tests for 19 Indian Classical Ragas exact-match retrieval,
 raga parsing, spelling aliases, edge cases, energy slicing, and deterministic playback.
 """
 
@@ -18,8 +18,8 @@ from raga_core import (
 )
 
 def test_every_supported_raga_and_emotion_pair_plays_clip_from_that_raga():
-    """Verify every valid (raga, emotion) pair for all 24 ragas plays/generates a clip from that raga."""
-    assert len(SUPPORTED_RAGAS) == 24, f"Expected 24 ragas, found {len(SUPPORTED_RAGAS)}"
+    """Verify every valid (raga, emotion) pair for all 19 ragas plays a clip from that raga."""
+    assert len(SUPPORTED_RAGAS) == 19, f"Expected 19 ragas, found {len(SUPPORTED_RAGAS)}"
     for raga, emotions in SUPPORTED_RAGAS.items():
         for emotion in emotions:
             res = retrieve_clip(raga=raga, target_emotion=emotion, seed=f"seed_{raga}_{emotion}")
@@ -37,17 +37,17 @@ def test_unsupported_emotion_for_new_raga_plays_nothing():
     assert res_malkauns["clip"] is None
     assert res_malkauns["detected_raga"] == "malkauns"
 
-    # Bilawal supports happy, peaceful -> sad should fail
-    res_bilawal = handle_prompt("I am crying, make me sad using Bilawal")
-    assert res_bilawal["success"] is False
-    assert res_bilawal["clip"] is None
-    assert res_bilawal["detected_raga"] == "bilawal"
+    # Marwa supports serious, sad -> happy should fail
+    res_marwa = handle_prompt("I am crying, make me happy using Marwa")
+    assert res_marwa["success"] is False
+    assert res_marwa["clip"] is None
+    assert res_marwa["detected_raga"] == "marwa"
 
-    # Shankara supports energetic, serious -> romantic should fail
-    res_shankara = handle_prompt("feel romantic using Shankara")
-    assert res_shankara["success"] is False
-    assert res_shankara["clip"] is None
-    assert res_shankara["detected_raga"] == "shankara"
+    # Jaunpuri supports sad, serious -> romantic should fail
+    res_jaunpuri = handle_prompt("feel romantic using Jaunpuri")
+    assert res_jaunpuri["success"] is False
+    assert res_jaunpuri["clip"] is None
+    assert res_jaunpuri["detected_raga"] == "jaunpuri"
 
 def test_bhairav_never_matches_bhairavi():
     """Verify 'Bhairav' never matches 'Bhairavi', and 'Bhairavi' stays unsupported."""
@@ -63,26 +63,6 @@ def test_bhairav_never_matches_bhairavi():
     assert res["success"] is False
     assert res["clip"] is None
 
-def test_shree_does_not_match_inside_puriya_dhanashree():
-    """Verify 'shree' does not match inside other names like puriya dhanashree."""
-    raga_pd, is_supp_pd, _ = detect_raga_in_text("play puriya dhanashree please")
-    assert raga_pd == "puriya_dhanashree"
-    assert is_supp_pd is True
-
-    raga_shree, is_supp_shree, _ = detect_raga_in_text("play shree please")
-    assert raga_shree == "shree"
-    assert is_supp_shree is True
-
-def test_shankara_does_not_match_shankarabharanam():
-    """Verify 'shankara' must not match 'shankarabharanam'."""
-    raga, is_supp, _ = detect_raga_in_text("play shankarabharanam please")
-    assert raga != "shankara"
-    assert is_supp is False
-
-    res = handle_prompt("play shankarabharanam to feel peaceful")
-    assert res["success"] is False
-    assert res["clip"] is None
-
 def test_unsupported_ragas_stay_unsupported_and_play_nothing():
     """Verify Bhairavi, Hameer, Khamaj, Shivaranjini and unlisted ragas stay unsupported and play nothing."""
     for unsupp in ["Bhairavi", "Hameer", "Khamaj", "Shivaranjini", "Tilak Kamod", "UnknownRaga"]:
@@ -92,7 +72,7 @@ def test_unsupported_ragas_stay_unsupported_and_play_nothing():
         assert res["clip"] is None
 
 def test_accepted_spelling_aliases():
-    """Verify all accepted spelling variations for the ragas in step 5."""
+    """Verify all accepted spelling variations for the remaining ragas."""
     spelling_tests = [
         ("play bhimpalasi for peace", "bhimpalasi"),
         ("play bhimpalashi for peace", "bhimpalasi"),
@@ -105,11 +85,6 @@ def test_accepted_spelling_aliases():
         ("play bihag for peace", "bihag"),
         ("play todi for devotion", "todi"),
         ("play toddi for devotion", "todi"),
-        ("play shree for devotion", "shree"),
-        ("play shri for devotion", "shree"),
-        ("play puriya dhanashree for sadness", "puriya_dhanashree"),
-        ("play puriyadhanashree for sadness", "puriya_dhanashree"),
-        ("play puriya dhanashri for sadness", "puriya_dhanashree"),
         ("play kedar for devotion", "kedar"),
         ("play kedara for devotion", "kedar"),
         ("play darbari kanada for peace", "darbari_kanada"),
@@ -117,12 +92,7 @@ def test_accepted_spelling_aliases():
         ("play darbari kannada for peace", "darbari_kanada"),
         ("play jaunpuri for sadness", "jaunpuri"),
         ("play malkauns for devotion", "malkauns"),
-        ("play bilawal for joy", "bilawal"),
-        ("play alhaiya bilawal for joy", "bilawal"),
-        ("play jog for romance", "jog"),
         ("play lalit for devotion", "lalit"),
-        ("play shankara for energy", "shankara"),
-        ("play shankra for energy", "shankara"),
         ("play miya malhar for romance", "miya_malhar"),
         ("play miya ki malhar for romance", "miya_malhar"),
         ("play hamsadhwani for happiness", "hamsadhwani"),
@@ -142,7 +112,7 @@ def test_same_prompt_gives_same_clip():
     """Verify deterministic retrieval given the same prompt."""
     prompts = [
         "I am stressed, play raga Yaman to feel calm",
-        "make me energetic using Shankara",
+        "make me happy using Bhupali",
         "make me serious using Malkauns",
         "make me romantic using Bhimpalasi",
         "make me happy using Hamsadhwani",
@@ -159,6 +129,20 @@ def test_bageshree_removed_plays_nothing():
     res = handle_prompt("I am sad, make me romantic using Bageshree")
     assert res["success"] is False
     assert res["clip"] is None
+
+def test_removed_five_ragas_play_nothing():
+    """Verify Bilawal, Jog, Puriya Dhanashree, Shankara, and Shree play nothing."""
+    prompts = [
+        "make me happy using Bilawal",
+        "make me romantic using Jog",
+        "make me serious using Puriya Dhanashree",
+        "make me energetic using Shankara",
+        "make me serious using Shree",
+    ]
+    for p in prompts:
+        res = handle_prompt(p)
+        assert res["success"] is False, f"Expected {p} to play nothing"
+        assert res["clip"] is None, f"Expected {p} to have no clip"
 
 def test_small_ragas_use_all_clips():
     """Verify a raga with fewer than 3 clips uses all its clips without index slicing failure."""

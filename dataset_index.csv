@@ -63,13 +63,11 @@ dataset_clips/bhupali/raga-bhoop_14.wav,bhupali,21.73,95.7,0.2046,dataset_clips/
 dataset_clips/bhupali/raga-bhoop_15.wav,bhupali,23.0,101.3,0.1913,dataset_clips/bhupali/raga-bhoop_15.wav
 dataset_clips/bhupali/raga-bhoop_16.wav,bhupali,17.89,103.4,0.2091,dataset_clips/bhupali/raga-bhoop_16.wav
 dataset_clips/bihag/bihagaroh.wav,bihag,14.11,99.4,0.1345,dataset_clips/bihag/bihagaroh.wav
-dataset_clips/bilawal/raag_alhaiya_bilawal.wav,bilawal,58.39,39.9,0.2389,dataset_clips/bilawal/raag_alhaiya_bilawal.wav
 dataset_clips/darbari_kanada/darbariaroh.wav,darbari_kanada,29.12,120.2,0.1042,dataset_clips/darbari_kanada/darbariaroh.wav
 dataset_clips/desh/desaroh.wav,desh,18.51,103.4,0.0779,dataset_clips/desh/desaroh.wav
 dataset_clips/durga/durgaaroh.wav,durga,7.89,152.0,0.0591,dataset_clips/durga/durgaaroh.wav
 dataset_clips/hamsadhwani/hamsadhwaniaroh.wav,hamsadhwani,8.38,105.5,0.0597,dataset_clips/hamsadhwani/hamsadhwaniaroh.wav
 dataset_clips/jaunpuri/jaunpuriaroh.wav,jaunpuri,12.07,87.6,0.1125,dataset_clips/jaunpuri/jaunpuriaroh.wav
-dataset_clips/jog/raag_jog.wav,jog,30.14,161.5,0.0997,dataset_clips/jog/raag_jog.wav
 dataset_clips/kafi/kafi.wav,kafi,6.58,178.2,0.0827,dataset_clips/kafi/kafi.wav
 dataset_clips/kedar/kedararoh.wav,kedar,18.68,99.4,0.0585,dataset_clips/kedar/kedararoh.wav
 dataset_clips/lalit/raag_lalit.wav,lalit,59.68,172.3,0.4326,dataset_clips/lalit/raag_lalit.wav
@@ -107,9 +105,6 @@ dataset_clips/madhuvanti/rm9.wav,madhuvanti,27.25,99.4,0.1216,dataset_clips/madh
 dataset_clips/malkauns/malkaunsaroh.wav,malkauns,12.34,92.3,0.1095,dataset_clips/malkauns/malkaunsaroh.wav
 dataset_clips/marwa/marwaaroh.wav,marwa,11.71,90.7,0.1165,dataset_clips/marwa/marwaaroh.wav
 dataset_clips/miya_malhar/miyamalhararoh.wav,miya_malhar,30.87,136.0,0.1151,dataset_clips/miya_malhar/miyamalhararoh.wav
-dataset_clips/puriya_dhanashree/puriyadhanashree.wav,puriya_dhanashree,56.34,97.0,0.0935,dataset_clips/puriya_dhanashree/puriyadhanashree.wav
-dataset_clips/shankara/raag_shankra.wav,shankara,43.95,181.5,0.1367,dataset_clips/shankara/raag_shankra.wav
-dataset_clips/shree/raag_shree.wav,shree,49.39,156.2,0.2298,dataset_clips/shree/raag_shree.wav
 dataset_clips/shudh_sarang/raag_vrindawani_sarang.wav,shudh_sarang,33.34,71.2,0.247,dataset_clips/shudh_sarang/raag_vrindawani_sarang.wav
 dataset_clips/shudh_sarang/raga shudh sarang 1.wav,shudh_sarang,27.73,120.2,0.0218,dataset_clips/shudh_sarang/raga shudh sarang 1.wav
 dataset_clips/shudh_sarang/raga shudh sarang2.wav,shudh_sarang,27.73,152.0,0.028,dataset_clips/shudh_sarang/raga shudh sarang2.wav
