@@ -6,7 +6,7 @@ Generates purely instrumental music using numpy and soundfile:
 - Drone: Tanpura loop (low Pa/Ma, Sa, Sa, low Sa every 2.4s).
 - Melody rules: Raga note grammar (aaroh upward, avaroh downward), stepwise motion,
   vadi/samvadi weighting, phrase structure, emotion settings.
-- Signature phrases: For ragas with "phrases" (Yaman, Malkauns, Bageshree), builds melodies
+- Signature phrases: For ragas with "phrases" (Yaman, Malkauns), builds melodies
   from phrase sequences with vadi phrase repeated >= 3 times.
 """
 
@@ -307,7 +307,7 @@ def build_phrase_melody(
     rng: random.Random
 ) -> Tuple[List[Dict[str, Any]], List[str], List[str]]:
     """
-    Builds a melody from signature phrases for ragas with 'phrases' (Yaman, Malkauns, Bageshree).
+    Builds a melody from signature phrases for ragas with 'phrases' (Yaman, Malkauns).
     - Starts on a held Sa.
     - Sequences phrases, repeating the vadi phrase >= 3 times.
     - Joins phrases with at most one stepwise connecting note obeying aaroh/avaroh.

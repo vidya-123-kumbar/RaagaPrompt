@@ -1,5 +1,5 @@
 """
-test_raga_core.py - Unit tests for 25 Indian Classical Ragas exact-match retrieval,
+test_raga_core.py - Unit tests for 24 Indian Classical Ragas exact-match retrieval,
 raga parsing, spelling aliases, edge cases, energy slicing, and tune engine generation.
 """
 
@@ -26,8 +26,8 @@ from tune_engine import (
 )
 
 def test_every_supported_raga_and_emotion_pair_plays_clip_from_that_raga():
-    """Verify every valid (raga, emotion) pair for all 25 ragas plays/generates a clip from that raga."""
-    assert len(SUPPORTED_RAGAS) == 25, f"Expected 25 ragas, found {len(SUPPORTED_RAGAS)}"
+    """Verify every valid (raga, emotion) pair for all 24 ragas plays/generates a clip from that raga."""
+    assert len(SUPPORTED_RAGAS) == 24, f"Expected 24 ragas, found {len(SUPPORTED_RAGAS)}"
     for raga, emotions in SUPPORTED_RAGAS.items():
         for emotion in emotions:
             res = retrieve_clip(raga=raga, target_emotion=emotion, seed=f"seed_{raga}_{emotion}")
@@ -84,18 +84,17 @@ def test_tune_determinism_and_distinct_emotions():
 
 def test_phrase_based_tunes_signature_phrases():
     """
-    Verify phrase-based tunes for Yaman, Malkauns, Bageshree:
+    Verify phrase-based tunes for Yaman and Malkauns:
     1. Start and end on Sa.
     2. The vadi phrase appears at least 3 times.
     3. Same inputs give identical samples.
     4. Different emotions give different samples.
     """
     notes_db = load_raga_notes()
-    ragas_to_test = ["yaman", "malkauns", "bageshree"]
+    ragas_to_test = ["yaman", "malkauns"]
     vadi_phrases = {
         "yaman": ".Ni Re Ga Re Sa",
         "malkauns": "Ma dha ni dha Ma",
-        "bageshree": "Ma Dha ni Dha Ma",
     }
 
     for raga in ragas_to_test:
@@ -157,12 +156,8 @@ def test_bhairav_never_matches_bhairavi():
     assert res["success"] is False
     assert res["clip"] is None
 
-def test_shree_does_not_match_inside_bageshree_or_puriya_dhanashree():
-    """Verify 'shree' does not match inside bageshree or puriya dhanashree."""
-    raga_bag, is_supp_bag, _ = detect_raga_in_text("I love bageshree so much")
-    assert raga_bag == "bageshree"
-    assert is_supp_bag is True
-
+def test_shree_does_not_match_inside_puriya_dhanashree():
+    """Verify 'shree' does not match inside other names like puriya dhanashree."""
     raga_pd, is_supp_pd, _ = detect_raga_in_text("play puriya dhanashree please")
     assert raga_pd == "puriya_dhanashree"
     assert is_supp_pd is True
@@ -197,9 +192,6 @@ def test_accepted_spelling_aliases():
         ("play desh for romance", "desh"),
         ("play des for romance", "desh"),
         ("play kafi for romance", "kafi"),
-        ("play bageshree for romance", "bageshree"),
-        ("play bageshri for romance", "bageshree"),
-        ("play bageshwari for romance", "bageshree"),
         ("play durga for devotion", "durga"),
         ("play marwa for serious mood", "marwa"),
         ("play marva for serious mood", "marwa"),
@@ -245,7 +237,7 @@ def test_same_prompt_gives_same_clip():
         "I am stressed, play raga Yaman to feel calm",
         "make me energetic using Shankara",
         "make me serious using Malkauns",
-        "I am sad, make me romantic using Bageshree",
+        "make me romantic using Bhimpalasi",
         "make me happy using Hamsadhwani",
     ]
     for p in prompts:
@@ -254,3 +246,9 @@ def test_same_prompt_gives_same_clip():
         assert res1["success"] is True, f"Prompt failed: {p}"
         assert res2["success"] is True, f"Prompt failed: {p}"
         assert res1["clip"]["clip_file"] == res2["clip"]["clip_file"]
+
+def test_bageshree_removed_plays_nothing():
+    """Verify Bageshree is completely removed and plays nothing."""
+    res = handle_prompt("I am sad, make me romantic using Bageshree")
+    assert res["success"] is False
+    assert res["clip"] is None

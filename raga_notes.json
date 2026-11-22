@@ -47,18 +47,6 @@
     "avaroh": ["Sa'", "ni", "Dha", "Pa", "Ma", "ga", "Re", "Sa"],
     "vadi": "Pa"
   },
-  "bageshree": {
-    "aaroh": ["Sa", "Re", "ga", "Ma", "Dha", "ni", "Sa'"],
-    "avaroh": ["Sa'", "ni", "Dha", "Ma", "ga", "Re", "Sa"],
-    "vadi": "Ma",
-    "phrases": [
-      "Sa Ma Dha ni Dha Ma",
-      "Ma Dha ni Dha Ma",
-      "Ma ga Re Sa",
-      "Dha Ma ga Re Sa",
-      "Sa Ma Dha ni Sa'"
-    ]
-  },
   "durga": {
     "aaroh": ["Sa", "Re", "Ma", "Pa", "Dha", "Sa'"],
     "avaroh": ["Sa'", "Dha", "Pa", "Ma", "Re", "Sa"],

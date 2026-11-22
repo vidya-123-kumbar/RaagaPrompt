@@ -1,5 +1,5 @@
 """
-raga_core.py - Exact-match retrieval and parsing for 25 Indian Classical Ragas.
+raga_core.py - Exact-match retrieval and parsing for 24 Indian Classical Ragas.
 Plays a clip ONLY when the detected raga supports the target emotion exactly.
 No substitution, no closest-match, no notes.
 """
@@ -21,7 +21,6 @@ SUPPORTED_RAGAS = {
     "bhimpalasi": ["romantic", "peaceful"],
     "desh": ["romantic", "light"],
     "kafi": ["light", "romantic"],
-    "bageshree": ["romantic", "sad"],
     "durga": ["peaceful", "devotional"],
     "marwa": ["serious", "sad"],
     "bihag": ["romantic", "peaceful"],
@@ -49,7 +48,6 @@ RAGA_DISPLAY_NAMES = {
     "bhimpalasi": "Bhimpalasi",
     "desh": "Desh",
     "kafi": "Kafi",
-    "bageshree": "Bageshree",
     "durga": "Durga",
     "marwa": "Marwa",
     "bihag": "Bihag",
@@ -88,7 +86,6 @@ RAGA_SYNONYMS = {
     "bhimpalasi": ["bhimpalasi", "bhimpalashi"],
     "desh": ["desh", "des"],
     "kafi": ["kafi"],
-    "bageshree": ["bageshree", "bageshri", "bageshwari"],
     "durga": ["durga"],
     "marwa": ["marwa", "marva"],
     "bihag": ["bihag"],
@@ -183,7 +180,7 @@ def detect_raga_in_text(text: str) -> Tuple[Optional[str], bool, Optional[str]]:
     Whole words only, longest name first, case-insensitive.
     Checks unsupported names first so 'Bhairavi' never matches 'bhairav',
     'shankarabharanam' never matches 'shankara', etc.
-    'shree' never matches inside bageshree or puriya dhanashree due to whole words & longest first.
+    'shree' never matches inside other names (such as puriya dhanashree) due to whole words & longest first.
     """
     lower = text.lower()
 
