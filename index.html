@@ -6,17 +6,17 @@
   <title>RagaPrompt - Classical Indian Music Retrieval</title>
   <style>
     :root {
-      --bg-dark: #0f141c;
-      --card-bg: #18202c;
-      --card-border: #283548;
+      --bg-dark: #03140e;
+      --card-bg: rgba(6, 26, 18, 0.85);
+      --card-border: rgba(229, 179, 88, 0.3);
       --accent-gold: #e5b358;
-      --accent-gold-glow: rgba(229, 179, 88, 0.25);
+      --accent-gold-glow: rgba(229, 179, 88, 0.28);
       --accent-teal: #38bdf8;
       --accent-green: #34d399;
       --accent-rose: #f43f5e;
       --text-main: #f1f5f9;
       --text-muted: #94a3b8;
-      --input-bg: #0b0f15;
+      --input-bg: rgba(2, 14, 9, 0.88);
     }
 
     * {
@@ -26,7 +26,7 @@
     }
 
     body {
-      background: radial-gradient(circle at 50% 0%, #1e293b 0%, var(--bg-dark) 70%);
+      background: radial-gradient(circle at 50% 20%, #062b1e 0%, #03140e 60%, #010805 100%);
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
       min-height: 100vh;
@@ -34,6 +34,69 @@
       flex-direction: column;
       align-items: center;
       padding: 2rem 1rem 4rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Fixed background image layer with 78% dark green overlay and 2.5px blur */
+    .bg-layer {
+      position: fixed;
+      top: -10px;
+      left: -10px;
+      right: -10px;
+      bottom: -10px;
+      background-image:
+        linear-gradient(rgba(2, 20, 12, 0.76), rgba(1, 10, 6, 0.82)),
+        url('/static/bg.jpg');
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      filter: blur(2.5px);
+      z-index: -2;
+      pointer-events: none;
+      transform: translateZ(0);
+    }
+
+    /* Ambient floating gold specks (CSS-only on fixed layer, never blocks clicks) */
+    .ambient-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      overflow: hidden;
+    }
+    .speck {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fef08a 0%, rgba(229, 179, 88, 0.5) 60%, transparent 100%);
+      opacity: 0;
+      animation: speckFloat ease-in-out infinite;
+    }
+    @keyframes speckFloat {
+      0% { transform: translateY(105vh) scale(0.6); opacity: 0; }
+      20% { opacity: 0.65; }
+      80% { opacity: 0.55; }
+      100% { transform: translateY(-5vh) scale(1.1); opacity: 0; }
+    }
+    .speck-1  { left: 6%;  width: 3px;   height: 3px;   animation-duration: 18s; animation-delay: 0s; }
+    .speck-2  { left: 14%; width: 2.5px; height: 2.5px; animation-duration: 22s; animation-delay: 4s; }
+    .speck-3  { left: 21%; width: 4px;   height: 4px;   animation-duration: 16s; animation-delay: 2s; }
+    .speck-4  { left: 28%; width: 3px;   height: 3px;   animation-duration: 25s; animation-delay: 9s; }
+    .speck-5  { left: 35%; width: 2px;   height: 2px;   animation-duration: 19s; animation-delay: 6s; }
+    .speck-6  { left: 43%; width: 3.5px; height: 3.5px; animation-duration: 21s; animation-delay: 1s; }
+    .speck-7  { left: 51%; width: 2.5px; height: 2.5px; animation-duration: 23s; animation-delay: 8s; }
+    .speck-8  { left: 58%; width: 4px;   height: 4px;   animation-duration: 17s; animation-delay: 3s; }
+    .speck-9  { left: 66%; width: 3px;   height: 3px;   animation-duration: 20s; animation-delay: 11s; }
+    .speck-10 { left: 73%; width: 2.5px; height: 2.5px; animation-duration: 24s; animation-delay: 5s; }
+    .speck-11 { left: 81%; width: 3.5px; height: 3.5px; animation-duration: 18s; animation-delay: 7s; }
+    .speck-12 { left: 88%; width: 2px;   height: 2px;   animation-duration: 26s; animation-delay: 12s; }
+    .speck-13 { left: 94%; width: 3px;   height: 3px;   animation-duration: 15s; animation-delay: 2s; }
+    .speck-14 { left: 18%; width: 2px;   height: 2px;   animation-duration: 27s; animation-delay: 14s; }
+    .speck-15 { left: 62%; width: 3px;   height: 3px;   animation-duration: 21s; animation-delay: 10s; }
+
+    body.tab-hidden .speck,
+    body.tab-hidden .title {
+      animation-play-state: paused !important;
     }
 
     .container {
@@ -47,16 +110,34 @@
     header {
       text-align: center;
       margin-bottom: 0.5rem;
+      animation: headerSlideDown 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes headerSlideDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .title {
       font-size: 2.2rem;
       font-weight: 700;
       letter-spacing: -0.02em;
-      background: linear-gradient(135deg, #fff 30%, var(--accent-gold) 100%);
+      background: linear-gradient(
+        110deg,
+        #ffffff 0%,
+        #fef08a 25%,
+        #ffffff 45%,
+        #e5b358 65%,
+        #ffffff 100%
+      );
+      background-size: 200% auto;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       margin-bottom: 0.4rem;
+      animation: titleShimmer 8s ease-in-out infinite;
+    }
+    @keyframes titleShimmer {
+      0% { background-position: -200% center; }
+      32%, 100% { background-position: 200% center; }
     }
 
     .subtitle {
@@ -66,10 +147,20 @@
 
     .card {
       background-color: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 1.5rem;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(229, 179, 88, 0.12);
+    }
+
+    .card-prompt {
+      animation: cardRiseIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+    }
+    @keyframes cardRiseIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     /* Prompt Box */
@@ -113,16 +204,38 @@
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      transition: transform 0.15s ease, filter 0.2s ease;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, filter 0.2s ease;
     }
 
     .btn-play:hover {
       filter: brightness(1.1);
-      transform: translateY(-1px);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.45);
     }
 
     .btn-play:active {
-      transform: translateY(0);
+      transform: scale(0.97);
+    }
+
+    .btn-bars {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 14px;
+    }
+    .btn-bars span {
+      display: inline-block;
+      width: 3px;
+      height: 100%;
+      background: #0b0f15;
+      border-radius: 1px;
+      animation: barBounce 0.75s ease-in-out infinite;
+    }
+    .btn-bars span:nth-child(2) { animation-delay: 0.15s; }
+    .btn-bars span:nth-child(3) { animation-delay: 0.30s; }
+    @keyframes barBounce {
+      0%, 100% { transform: scaleY(0.3); }
+      50% { transform: scaleY(1); }
     }
 
     /* Quick suggestions */
@@ -141,7 +254,7 @@
       letter-spacing: 0.05em;
     }
 
-    .chip {
+    .suggestions .chip {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--card-border);
       border-radius: 20px;
@@ -149,13 +262,42 @@
       font-size: 0.82rem;
       color: var(--text-muted);
       cursor: pointer;
-      transition: all 0.15s ease;
+      opacity: 0;
+      transform: translateY(8px);
+      animation: chipFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
 
-    .chip:hover {
-      background: rgba(229, 179, 88, 0.15);
-      color: var(--accent-gold);
-      border-color: var(--accent-gold);
+    .suggestions .chip:nth-child(2) { animation-delay: 0.18s; }
+    .suggestions .chip:nth-child(3) { animation-delay: 0.24s; }
+    .suggestions .chip:nth-child(4) { animation-delay: 0.30s; }
+    .suggestions .chip:nth-child(5) { animation-delay: 0.36s; }
+    .suggestions .chip:nth-child(6) { animation-delay: 0.42s; }
+    .suggestions .chip:nth-child(7) { animation-delay: 0.48s; }
+    .suggestions .chip:nth-child(8) { animation-delay: 0.54s; }
+    .suggestions .chip:nth-child(9) { animation-delay: 0.60s; }
+    .suggestions .chip:nth-child(10) { animation-delay: 0.66s; }
+    .suggestions .chip:nth-child(11) { animation-delay: 0.72s; }
+
+    @keyframes chipFadeIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .suggestions .chip:hover {
+      background: rgba(229, 179, 88, 0.16);
+      color: #fde047;
+      border-color: rgba(229, 179, 88, 0.65);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(229, 179, 88, 0.25);
+    }
+
+    .chip:active, .btn-play:active, .btn-download:active, .btn-play-round:active {
+      transform: scale(0.97) !important;
+    }
+
+    .chip:focus-visible, input:focus-visible, button:focus-visible, a:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(229, 179, 88, 0.45);
     }
 
     /* Player result container */
@@ -163,12 +305,45 @@
       display: none;
       flex-direction: column;
       gap: 1.25rem;
-      animation: fadeIn 0.3s ease forwards;
+      position: relative;
+      transition: opacity 150ms ease, transform 150ms ease;
     }
 
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
+    .player-section.anim-in {
+      display: flex;
+      animation: playerCardIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .player-section.anim-out {
+      opacity: 0 !important;
+      transform: translateY(6px) !important;
+    }
+
+    @keyframes playerCardIn {
+      from { opacity: 0; transform: translateY(14px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Breathing emotion-colored border glow on pseudo-element (NO box-shadow animation) */
+    .player-section::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 12px;
+      border: 1.5px solid var(--emotion-glow-color, #e5b358);
+      box-shadow: 0 0 16px var(--emotion-glow-color, rgba(229, 179, 88, 0.6));
+      opacity: 0;
+      pointer-events: none;
+      transition: border-color 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .player-section.is-playing::after {
+      animation: borderBreathe 2.4s ease-in-out infinite;
+    }
+
+    @keyframes borderBreathe {
+      0%, 100% { opacity: 0.25; }
+      50% { opacity: 0.85; }
     }
 
     .meta-grid {
@@ -179,7 +354,7 @@
 
     .meta-box {
       background: var(--input-bg);
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 8px;
       padding: 0.75rem 1rem;
     }
@@ -197,6 +372,61 @@
       font-weight: 600;
       color: var(--text-main);
       text-transform: capitalize;
+    }
+
+    /* Raga name animation */
+    .val-fade {
+      display: inline-block;
+      animation: valFadeIn 0.4s ease-out 0.15s both;
+    }
+    @keyframes valFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Badges & arrow animations */
+    .emotion-badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+    .badge-start {
+      background: rgba(148, 163, 184, 0.15);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #cbd5e1;
+    }
+    .badge-target {
+      background: rgba(229, 179, 88, 0.15);
+      border: 1px solid var(--emotion-glow-color, rgba(229, 179, 88, 0.5));
+      color: var(--emotion-glow-color, #fde047);
+    }
+    .badge-pop-start {
+      display: inline-block;
+      animation: badgePop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.2s both;
+    }
+    .flow-arrow {
+      display: inline-block;
+      margin-right: 0.35rem;
+      color: var(--accent-gold);
+      font-weight: bold;
+    }
+    .arrow-slide {
+      animation: arrowSlideIn 0.3s ease-out 0.32s both;
+    }
+    .badge-pop-target {
+      display: inline-block;
+      animation: badgePop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.44s both;
+    }
+    @keyframes badgePop {
+      from { opacity: 0; transform: scale(0.82); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes arrowSlideIn {
+      from { opacity: 0; transform: translateX(-6px); }
+      to { opacity: 1; transform: translateX(0); }
     }
 
     .badge-real {
@@ -228,7 +458,6 @@
       0%, 100% { opacity: 1; }
       50% { opacity: 0.4; }
     }
-
 
     .loader {
       display: none;
@@ -269,7 +498,7 @@
       gap: 3px;
       cursor: pointer;
       padding: 8px 10px;
-      background: rgba(0, 0, 0, 0.4);
+      background: rgba(0, 0, 0, 0.45);
       border: 1px solid var(--card-border);
       border-radius: 8px;
       overflow: hidden;
@@ -279,14 +508,25 @@
       flex: 1;
       min-width: 3px;
       border-radius: 2px;
-      background: rgba(229, 179, 88, 0.25);
-      transition: background 0.1s ease, height 0.15s ease;
+      background: rgba(229, 179, 88, 0.22);
+      transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
       align-self: center;
+    }
+
+    .waveform-bar:hover {
+      transform: scaleY(1.15);
+      filter: brightness(1.3);
     }
 
     .waveform-bar.played {
       background: #f59e0b;
-      box-shadow: 0 0 6px rgba(245, 158, 11, 0.45);
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.35);
+    }
+
+    .waveform-bar.playhead-active {
+      background: #fef08a !important;
+      box-shadow: 0 0 10px #fef08a;
+      filter: brightness(1.4);
     }
 
     /* 2. Custom Player Controls */
@@ -314,13 +554,44 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 0.15s ease, filter 0.15s ease;
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.2s ease;
       flex-shrink: 0;
+      position: relative;
     }
 
     .btn-play-round:hover {
       transform: scale(1.05);
       filter: brightness(1.1);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.4);
+    }
+
+    .btn-play-round::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid var(--accent-gold);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .btn-play-round.is-playing::after {
+      animation: expandingRing 1.8s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+    }
+
+    @keyframes expandingRing {
+      0% { transform: scale(0.95); opacity: 0.85; }
+      100% { transform: scale(1.38); opacity: 0; }
+    }
+
+    #playIcon {
+      display: inline-block;
+      transition: opacity 100ms ease, transform 100ms ease;
+    }
+
+    #playIcon.fade-swap {
+      opacity: 0;
+      transform: scale(0.75);
     }
 
     .scrubber-wrapper {
@@ -350,11 +621,12 @@
       background: var(--accent-gold);
       cursor: pointer;
       box-shadow: 0 0 6px rgba(229, 179, 88, 0.6);
-      transition: transform 0.1s ease;
+      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
     }
 
-    input[type="range"]#customScrubber::-webkit-slider-thumb:hover {
-      transform: scale(1.2);
+    input[type="range"]#customScrubber:hover::-webkit-slider-thumb {
+      transform: scale(1.28);
+      box-shadow: 0 0 10px rgba(229, 179, 88, 0.85);
     }
 
     .time-row {
@@ -383,9 +655,10 @@
     }
 
     .btn-download:hover {
-      background: rgba(229, 179, 88, 0.15);
+      background: rgba(229, 179, 88, 0.16);
       border-color: var(--accent-gold);
-      color: var(--accent-gold);
+      color: #fde047;
+      box-shadow: 0 4px 12px rgba(229, 179, 88, 0.25);
     }
 
     /* 3. Tempo & Dynamics Curve */
@@ -432,7 +705,7 @@
       width: 100%;
       border: 1px solid var(--card-border);
       border-radius: 8px;
-      background: rgba(0, 0, 0, 0.4);
+      background: rgba(0, 0, 0, 0.45);
       overflow: hidden;
       cursor: pointer;
     }
@@ -458,13 +731,88 @@
       font-size: 0.8rem;
       display: flex;
       gap: 0.4rem;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.35s ease-out, transform 0.35s ease-out;
     }
+
+    .chart-chips.animated .chart-chip {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .chart-chips.animated .chart-chip:nth-child(1) { transition-delay: 0.1s; }
+    .chart-chips.animated .chart-chip:nth-child(2) { transition-delay: 0.22s; }
+    .chart-chips.animated .chart-chip:nth-child(3) { transition-delay: 0.34s; }
 
     .chip-label { color: var(--text-muted); }
     .chip-val { color: var(--text-main); font-weight: 600; }
+
+    /* Modal & Panel CSS rules */
+    .modal, .login-modal, .favorites-panel, .history-panel {
+      opacity: 0;
+      transform: scale(0.95);
+      transition: opacity 0.25s ease-out, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal.active, .login-modal.active, .favorites-panel.active, .history-panel.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .modal-backdrop, .panel-backdrop {
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      transition: opacity 0.25s ease-out;
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+      .bg-layer {
+        filter: none !important;
+      }
+      .speck {
+        display: none !important;
+      }
+      .title {
+        animation: none !important;
+        background-position: 0 0 !important;
+      }
+      .player-section::after {
+        animation: none !important;
+      }
+      .btn-play-round::after {
+        animation: none !important;
+      }
+      .suggestions .chip, .chart-chips .chart-chip, .val-fade, .badge-pop-start, .arrow-slide, .badge-pop-target {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
   </style>
 </head>
 <body>
+  <div class="bg-layer" aria-hidden="true"></div>
+  <div class="ambient-layer" id="ambientLayer" aria-hidden="true">
+    <div class="speck speck-1"></div>
+    <div class="speck speck-2"></div>
+    <div class="speck speck-3"></div>
+    <div class="speck speck-4"></div>
+    <div class="speck speck-5"></div>
+    <div class="speck speck-6"></div>
+    <div class="speck speck-7"></div>
+    <div class="speck speck-8"></div>
+    <div class="speck speck-9"></div>
+    <div class="speck speck-10"></div>
+    <div class="speck speck-11"></div>
+    <div class="speck speck-12"></div>
+    <div class="speck speck-13"></div>
+    <div class="speck speck-14"></div>
+    <div class="speck speck-15"></div>
+  </div>
+
   <div class="container">
     <header>
       <h1 class="title">RagaPrompt</h1>
@@ -472,7 +820,7 @@
     </header>
 
     <!-- Search / Prompt Card -->
-    <div class="card">
+    <div class="card card-prompt">
       <form id="promptForm" class="prompt-form" onsubmit="event.preventDefault(); submitPrompt();">
         <div class="input-wrapper">
           <input
@@ -483,7 +831,7 @@
             required
           />
           <button type="submit" class="btn-play" id="playBtn">
-            <span>&#9654;</span> Play
+            <span id="playBtnContent">&#9654; Play</span>
           </button>
         </div>
 
@@ -507,7 +855,6 @@
       Retrieving matching clip from dataset...
     </div>
 
-
     <!-- Player & Metadata Card (Shown only when a clip is successfully retrieved) -->
     <div id="playerSection" class="card player-section">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
@@ -519,15 +866,19 @@
       <div class="meta-grid">
         <div class="meta-box">
           <div class="meta-title">Raga</div>
-          <div class="meta-value" id="valRaga">-</div>
+          <div class="meta-value val-fade" id="valRaga">-</div>
         </div>
         <div class="meta-box">
           <div class="meta-title">Start Emotion</div>
-          <div class="meta-value" id="valStart">-</div>
+          <div class="meta-value" id="valStartWrapper">
+            <span class="emotion-badge badge-start badge-pop-start" id="valStart">-</span>
+          </div>
         </div>
         <div class="meta-box">
           <div class="meta-title">Target Emotion</div>
-          <div class="meta-value" id="valTarget">-</div>
+          <div class="meta-value" id="valTargetWrapper">
+            <span class="flow-arrow arrow-slide" id="flowArrow" aria-hidden="true">&#8594;</span><span class="emotion-badge badge-target badge-pop-target" id="valTarget">-</span>
+          </div>
         </div>
         <div class="meta-box">
           <div class="meta-title">Tempo / Energy</div>
@@ -605,6 +956,61 @@
     let isOverallLowConfidence = false;
     let isUserScrubbing = false;
 
+    const emotionGlowColors = {
+      'romantic': '#ec4899',
+      'happy': '#eab308',
+      'joyful': '#f59e0b',
+      'peaceful': '#10b981',
+      'calm': '#14b8a6',
+      'devotional': '#8b5cf6',
+      'serious': '#a855f7',
+      'energetic': '#ef4444',
+      'sad': '#64748b'
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        document.body.classList.add('tab-hidden');
+      } else {
+        document.body.classList.remove('tab-hidden');
+      }
+    });
+
+    function setPlayIcon(html) {
+      const icon = document.getElementById('playIcon');
+      if (!icon) return;
+      if (icon.innerHTML === html) return;
+      icon.classList.add('fade-swap');
+      setTimeout(() => {
+        icon.innerHTML = html;
+        icon.classList.remove('fade-swap');
+      }, 100);
+    }
+
+    function animateCountUp(elementId, targetNum, prefix = '', suffix = '', decimals = 0, durationMs = 600) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const isReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (isReduced) {
+        el.innerText = `${prefix}${targetNum.toFixed(decimals)}${suffix}`;
+        return;
+      }
+      const startTime = performance.now();
+      function update(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / durationMs, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const currentVal = (targetNum * eased).toFixed(decimals);
+        el.innerText = `${prefix}${currentVal}${suffix}`;
+        if (progress < 1) {
+          requestAnimationFrame(update);
+        } else {
+          el.innerText = `${prefix}${targetNum.toFixed(decimals)}${suffix}`;
+        }
+      }
+      requestAnimationFrame(update);
+    }
+
     function setPrompt(text) {
       document.getElementById('promptInput').value = text;
       submitPrompt();
@@ -623,6 +1029,8 @@
       const visualsContainer = document.getElementById('visualsContainer');
       const waveformBars = document.getElementById('waveformBars');
       const curveCanvas = document.getElementById('curveCanvas');
+      const customPlayBtn = document.getElementById('customPlayBtn');
+      const chartChips = document.querySelector('.chart-chips');
 
       if (audioPlayer) {
         audioPlayer.pause();
@@ -631,7 +1039,14 @@
       }
 
       if (playerSection) {
+        playerSection.classList.remove('is-playing', 'anim-in', 'anim-out');
         playerSection.style.display = 'none';
+      }
+      if (customPlayBtn) {
+        customPlayBtn.classList.remove('is-playing');
+      }
+      if (chartChips) {
+        chartChips.classList.remove('animated');
       }
       if (visualsContainer) {
         visualsContainer.style.display = 'none';
@@ -661,7 +1076,12 @@
       document.getElementById('currentTimeDisplay').innerText = '00:00';
       document.getElementById('totalTimeDisplay').innerText = '00:00';
       document.getElementById('customScrubber').value = 0;
-      document.getElementById('playIcon').innerHTML = '&#9654;';
+      setPlayIcon('&#9654;');
+
+      const playBtnContent = document.getElementById('playBtnContent');
+      if (playBtnContent) {
+        playBtnContent.innerHTML = '&#9654; Play';
+      }
     }
 
     async function submitPrompt() {
@@ -672,10 +1092,19 @@
       const loader = document.getElementById('loader');
       const playerSection = document.getElementById('playerSection');
       const audioPlayer = document.getElementById('audioPlayer');
+      const playBtnContent = document.getElementById('playBtnContent');
 
-      // Clear any previous result so an old clip does not stay on screen
+      // Fade out old card quickly before clearing
+      if (playerSection && playerSection.style.display !== 'none') {
+        playerSection.classList.add('anim-out');
+        await new Promise(r => setTimeout(r, 150));
+      }
+
       clearResults();
       loader.style.display = 'block';
+      if (playBtnContent) {
+        playBtnContent.innerHTML = '<span class="btn-bars"><span></span><span></span><span></span></span> Playing...';
+      }
 
       try {
         const response = await fetch('/api/generate', {
@@ -686,12 +1115,36 @@
 
         const data = await response.json();
         loader.style.display = 'none';
+        if (playBtnContent) {
+          playBtnContent.innerHTML = '&#9654; Play';
+        }
 
         if (data.success && data.audio_url) {
           // Fill metadata strictly above the audio player (NO file paths)
-          document.getElementById('valRaga').innerText = data.raga_display || data.detected_raga || '-';
-          document.getElementById('valStart').innerText = data.start_emotion || 'None detected';
-          document.getElementById('valTarget').innerText = data.target_emotion || '-';
+          const targetEmo = (data.target_emotion || '').toLowerCase();
+          const glowColor = emotionGlowColors[targetEmo] || '#e5b358';
+          playerSection.style.setProperty('--emotion-glow-color', glowColor);
+
+          const valRaga = document.getElementById('valRaga');
+          valRaga.className = 'meta-value';
+          void valRaga.offsetWidth;
+          valRaga.className = 'meta-value val-fade';
+          valRaga.innerText = data.raga_display || data.detected_raga || '-';
+
+          const valStartWrapper = document.getElementById('valStartWrapper');
+          if (valStartWrapper) {
+            valStartWrapper.innerHTML = `<span class="emotion-badge badge-start badge-pop-start" id="valStart">${data.start_emotion || 'None detected'}</span>`;
+          } else {
+            document.getElementById('valStart').innerText = data.start_emotion || 'None detected';
+          }
+
+          const valTargetWrapper = document.getElementById('valTargetWrapper');
+          if (valTargetWrapper) {
+            valTargetWrapper.innerHTML = `<span class="flow-arrow arrow-slide" id="flowArrow" aria-hidden="true">&#8594;</span><span class="emotion-badge badge-target badge-pop-target" id="valTarget">${data.target_emotion || '-'}</span>`;
+          } else {
+            document.getElementById('valTarget').innerText = data.target_emotion || '-';
+          }
+
           document.getElementById('valTempo').innerText = `${data.tempo} BPM / RMS ${data.energy}`;
           document.getElementById('clipDurationBadge').innerText = `${data.duration}s recording`;
 
@@ -706,23 +1159,31 @@
           const timestamp = new Date().getTime();
           const streamUrl = `${data.audio_url}?v=${timestamp}`;
           audioPlayer.src = streamUrl;
+
+          playerSection.classList.remove('anim-out');
+          playerSection.classList.add('anim-in');
           playerSection.style.display = 'flex';
 
           // Web Audio analysis
           analyzeAndDisplayClip(streamUrl, data.raga_display || data.detected_raga, data.target_emotion);
 
           audioPlayer.play().then(() => {
-            document.getElementById('playIcon').innerHTML = '&#10074;&#10074;';
+            setPlayIcon('&#10074;&#10074;');
+            playerSection.classList.add('is-playing');
+            document.getElementById('customPlayBtn')?.classList.add('is-playing');
           }).catch(e => {
             console.log('Autoplay deferred until user interaction:', e);
-            document.getElementById('playIcon').innerHTML = '&#9654;';
+            setPlayIcon('&#9654;');
           });
         } else {
-          // When no clip plays, show nothing
+          // When no clip plays, show nothing in result area
           clearResults();
         }
       } catch (err) {
         loader.style.display = 'none';
+        if (playBtnContent) {
+          playBtnContent.innerHTML = '&#9654; Play';
+        }
         clearResults();
       }
     }
@@ -1032,13 +1493,16 @@
       }
 
       // UI Chip Update
+      const chartChips = document.querySelector('.chart-chips');
+      if (chartChips) chartChips.classList.add('animated');
+
       if (isOverallLowConfidence) {
-        document.getElementById('chipAvgTempo').innerText = `Avg Tempo: ~${avgTempoVal} BPM (no clear pulse)`;
+        animateCountUp('chipAvgTempo', avgTempoVal, 'Avg Tempo: ~', ' BPM (no clear pulse)', 0, 600);
       } else {
-        document.getElementById('chipAvgTempo').innerText = `Avg Tempo: ${avgTempoVal} BPM`;
+        animateCountUp('chipAvgTempo', avgTempoVal, 'Avg Tempo: ', ' BPM', 0, 600);
       }
-      document.getElementById('chipPeakLoudness').innerText = `${peakLoudnessSec}s`;
-      document.getElementById('chipClipLength').innerText = `${duration.toFixed(1)}s`;
+      animateCountUp('chipPeakLoudness', parseFloat(peakLoudnessSec), '', 's', 1, 600);
+      animateCountUp('chipClipLength', duration, '', 's', 1, 600);
 
       drawCurveCanvas(0);
     }
@@ -1203,10 +1667,15 @@
       const bars = document.querySelectorAll('.waveform-bar');
       const playedCount = Math.floor(pct * bars.length);
       bars.forEach((bar, idx) => {
-        if (idx <= playedCount) {
+        if (idx < playedCount) {
           bar.classList.add('played');
+          bar.classList.remove('playhead-active');
+        } else if (idx === playedCount) {
+          bar.classList.add('played');
+          bar.classList.add('playhead-active');
         } else {
           bar.classList.remove('played');
+          bar.classList.remove('playhead-active');
         }
       });
 
@@ -1240,28 +1709,38 @@
     });
 
     // Custom Play / Pause Button
-    const playBtn = document.getElementById('customPlayBtn');
-    playBtn.addEventListener('click', () => {
+    const customPlayBtn = document.getElementById('customPlayBtn');
+    customPlayBtn.addEventListener('click', () => {
       const audio = document.getElementById('audioPlayer');
       if (audio.paused) {
         audio.play().then(() => {
-          document.getElementById('playIcon').innerHTML = '&#10074;&#10074;';
+          setPlayIcon('&#10074;&#10074;');
+          document.getElementById('playerSection')?.classList.add('is-playing');
+          customPlayBtn.classList.add('is-playing');
         }).catch(e => console.log('Playback error:', e));
       } else {
         audio.pause();
-        document.getElementById('playIcon').innerHTML = '&#9654;';
+        setPlayIcon('&#9654;');
+        document.getElementById('playerSection')?.classList.remove('is-playing');
+        customPlayBtn.classList.remove('is-playing');
       }
     });
 
     const audioPlayer = document.getElementById('audioPlayer');
     audioPlayer.addEventListener('play', () => {
-      document.getElementById('playIcon').innerHTML = '&#10074;&#10074;';
+      setPlayIcon('&#10074;&#10074;');
+      document.getElementById('playerSection')?.classList.add('is-playing');
+      document.getElementById('customPlayBtn')?.classList.add('is-playing');
     });
     audioPlayer.addEventListener('pause', () => {
-      document.getElementById('playIcon').innerHTML = '&#9654;';
+      setPlayIcon('&#9654;');
+      document.getElementById('playerSection')?.classList.remove('is-playing');
+      document.getElementById('customPlayBtn')?.classList.remove('is-playing');
     });
     audioPlayer.addEventListener('ended', () => {
-      document.getElementById('playIcon').innerHTML = '&#9654;';
+      setPlayIcon('&#9654;');
+      document.getElementById('playerSection')?.classList.remove('is-playing');
+      document.getElementById('customPlayBtn')?.classList.remove('is-playing');
     });
     audioPlayer.addEventListener('timeupdate', updatePlaybackVisuals);
 
