@@ -6,17 +6,15 @@
   <title>RagaPrompt - Classical Indian Music Retrieval</title>
   <style>
     :root {
-      --bg-dark: #03140e;
-      --card-bg: rgba(6, 26, 18, 0.85);
-      --card-border: rgba(229, 179, 88, 0.3);
-      --accent-gold: #e5b358;
-      --accent-gold-glow: rgba(229, 179, 88, 0.28);
-      --accent-teal: #38bdf8;
-      --accent-green: #34d399;
-      --accent-rose: #f43f5e;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --input-bg: rgba(2, 14, 9, 0.88);
+      --bg-top: #0b1220;
+      --bg-bottom: #111a2e;
+      --card-bg: rgba(18, 27, 48, 0.85);
+      --card-border: rgba(212, 162, 76, 0.25);
+      --accent-gold: #d4a24c;
+      --accent-gold-glow: rgba(212, 162, 76, 0.25);
+      --text-main: #f3efe6;
+      --text-muted: #a9b4c8;
+      --input-bg: rgba(11, 18, 32, 0.85);
     }
 
     * {
@@ -26,7 +24,10 @@
     }
 
     body {
-      background: radial-gradient(circle at 50% 20%, #062b1e 0%, #03140e 60%, #010805 100%);
+      background:
+        radial-gradient(ellipse 80% 40% at 50% 0%, rgba(212, 162, 76, 0.06), transparent 70%),
+        linear-gradient(180deg, #0b1220 0%, #111a2e 100%);
+      background-attachment: fixed;
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
       min-height: 100vh;
@@ -38,26 +39,7 @@
       overflow-x: hidden;
     }
 
-    /* Fixed background image layer with 78% dark green overlay and 2.5px blur */
-    .bg-layer {
-      position: fixed;
-      top: -10px;
-      left: -10px;
-      right: -10px;
-      bottom: -10px;
-      background-image:
-        linear-gradient(rgba(2, 20, 12, 0.76), rgba(1, 10, 6, 0.82)),
-        url('/static/bg.jpg');
-      background-size: cover;
-      background-position: center center;
-      background-repeat: no-repeat;
-      filter: blur(2.5px);
-      z-index: -2;
-      pointer-events: none;
-      transform: translateZ(0);
-    }
-
-    /* Ambient floating gold specks (CSS-only on fixed layer, never blocks clicks) */
+    /* Ambient twinkle dots (at most 6 tiny subtle dots, slow twinkle) */
     .ambient-layer {
       position: fixed;
       inset: 0;
@@ -65,36 +47,26 @@
       z-index: -1;
       overflow: hidden;
     }
-    .speck {
+    .twinkle-dot {
       position: absolute;
       border-radius: 50%;
-      background: radial-gradient(circle, #fef08a 0%, rgba(229, 179, 88, 0.5) 60%, transparent 100%);
-      opacity: 0;
-      animation: speckFloat ease-in-out infinite;
+      background: rgba(212, 162, 76, 0.45);
+      box-shadow: 0 0 3px rgba(212, 162, 76, 0.3);
+      animation: slowTwinkle 7s ease-in-out infinite alternate;
     }
-    @keyframes speckFloat {
-      0% { transform: translateY(105vh) scale(0.6); opacity: 0; }
-      20% { opacity: 0.65; }
-      80% { opacity: 0.55; }
-      100% { transform: translateY(-5vh) scale(1.1); opacity: 0; }
+    @keyframes slowTwinkle {
+      0% { opacity: 0.05; transform: scale(0.8); }
+      50% { opacity: 0.22; transform: scale(1.1); }
+      100% { opacity: 0.08; transform: scale(0.9); }
     }
-    .speck-1  { left: 6%;  width: 3px;   height: 3px;   animation-duration: 18s; animation-delay: 0s; }
-    .speck-2  { left: 14%; width: 2.5px; height: 2.5px; animation-duration: 22s; animation-delay: 4s; }
-    .speck-3  { left: 21%; width: 4px;   height: 4px;   animation-duration: 16s; animation-delay: 2s; }
-    .speck-4  { left: 28%; width: 3px;   height: 3px;   animation-duration: 25s; animation-delay: 9s; }
-    .speck-5  { left: 35%; width: 2px;   height: 2px;   animation-duration: 19s; animation-delay: 6s; }
-    .speck-6  { left: 43%; width: 3.5px; height: 3.5px; animation-duration: 21s; animation-delay: 1s; }
-    .speck-7  { left: 51%; width: 2.5px; height: 2.5px; animation-duration: 23s; animation-delay: 8s; }
-    .speck-8  { left: 58%; width: 4px;   height: 4px;   animation-duration: 17s; animation-delay: 3s; }
-    .speck-9  { left: 66%; width: 3px;   height: 3px;   animation-duration: 20s; animation-delay: 11s; }
-    .speck-10 { left: 73%; width: 2.5px; height: 2.5px; animation-duration: 24s; animation-delay: 5s; }
-    .speck-11 { left: 81%; width: 3.5px; height: 3.5px; animation-duration: 18s; animation-delay: 7s; }
-    .speck-12 { left: 88%; width: 2px;   height: 2px;   animation-duration: 26s; animation-delay: 12s; }
-    .speck-13 { left: 94%; width: 3px;   height: 3px;   animation-duration: 15s; animation-delay: 2s; }
-    .speck-14 { left: 18%; width: 2px;   height: 2px;   animation-duration: 27s; animation-delay: 14s; }
-    .speck-15 { left: 62%; width: 3px;   height: 3px;   animation-duration: 21s; animation-delay: 10s; }
+    .twinkle-1 { top: 12%; left: 16%; width: 2px; height: 2px; animation-delay: 0s; }
+    .twinkle-2 { top: 22%; left: 34%; width: 1.5px; height: 1.5px; animation-delay: 2.5s; }
+    .twinkle-3 { top: 8%;  left: 54%; width: 2px; height: 2px; animation-delay: 1.2s; }
+    .twinkle-4 { top: 28%; left: 76%; width: 1.5px; height: 1.5px; animation-delay: 4s; }
+    .twinkle-5 { top: 16%; left: 88%; width: 2px; height: 2px; animation-delay: 3s; }
+    .twinkle-6 { top: 36%; left: 9%;  width: 1.5px; height: 1.5px; animation-delay: 5s; }
 
-    body.tab-hidden .speck,
+    body.tab-hidden .twinkle-dot,
     body.tab-hidden .title {
       animation-play-state: paused !important;
     }
@@ -123,21 +95,21 @@
       letter-spacing: -0.02em;
       background: linear-gradient(
         110deg,
-        #ffffff 0%,
-        #fef08a 25%,
-        #ffffff 45%,
-        #e5b358 65%,
-        #ffffff 100%
+        #f3efe6 0%,
+        #e5c483 30%,
+        #f3efe6 50%,
+        #d4a24c 70%,
+        #f3efe6 100%
       );
       background-size: 200% auto;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       margin-bottom: 0.4rem;
-      animation: titleShimmer 8s ease-in-out infinite;
+      animation: titleShimmer 12s ease-in-out infinite;
     }
     @keyframes titleShimmer {
       0% { background-position: -200% center; }
-      32%, 100% { background-position: 200% center; }
+      25%, 100% { background-position: 200% center; }
     }
 
     .subtitle {
@@ -150,9 +122,9 @@
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--card-border);
-      border-radius: 12px;
+      border-radius: 16px;
       padding: 1.5rem;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(229, 179, 88, 0.12);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(212, 162, 76, 0.08);
     }
 
     .card-prompt {
@@ -193,8 +165,8 @@
     }
 
     .btn-play {
-      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-      color: #0b0f15;
+      background: linear-gradient(135deg, #d4a24c 0%, #b88636 100%);
+      color: #0b1220;
       font-weight: 700;
       font-size: 1.05rem;
       padding: 0 1.8rem;
@@ -208,9 +180,9 @@
     }
 
     .btn-play:hover {
-      filter: brightness(1.1);
+      filter: brightness(1.08);
       transform: translateY(-2px);
-      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.45);
+      box-shadow: 0 6px 18px rgba(212, 162, 76, 0.35);
     }
 
     .btn-play:active {
@@ -227,7 +199,7 @@
       display: inline-block;
       width: 3px;
       height: 100%;
-      background: #0b0f15;
+      background: #0b1220;
       border-radius: 1px;
       animation: barBounce 0.75s ease-in-out infinite;
     }
@@ -255,7 +227,7 @@
     }
 
     .suggestions .chip {
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.04);
       border: 1px solid var(--card-border);
       border-radius: 20px;
       padding: 0.35rem 0.75rem;
@@ -284,11 +256,11 @@
     }
 
     .suggestions .chip:hover {
-      background: rgba(229, 179, 88, 0.16);
-      color: #fde047;
-      border-color: rgba(229, 179, 88, 0.65);
+      background: rgba(212, 162, 76, 0.15);
+      color: #f3efe6;
+      border-color: rgba(212, 162, 76, 0.6);
       transform: translateY(-2px);
-      box-shadow: 0 4px 14px rgba(229, 179, 88, 0.25);
+      box-shadow: 0 4px 14px rgba(212, 162, 76, 0.2);
     }
 
     .chip:active, .btn-play:active, .btn-download:active, .btn-play-round:active {
@@ -297,7 +269,7 @@
 
     .chip:focus-visible, input:focus-visible, button:focus-visible, a:focus-visible {
       outline: none;
-      box-shadow: 0 0 0 3px rgba(229, 179, 88, 0.45);
+      box-shadow: 0 0 0 3px rgba(212, 162, 76, 0.35);
     }
 
     /* Player result container */
@@ -329,9 +301,9 @@
       content: "";
       position: absolute;
       inset: -1px;
-      border-radius: 12px;
-      border: 1.5px solid var(--emotion-glow-color, #e5b358);
-      box-shadow: 0 0 16px var(--emotion-glow-color, rgba(229, 179, 88, 0.6));
+      border-radius: 16px;
+      border: 1.5px solid var(--emotion-glow-color, #d4a24c);
+      box-shadow: 0 0 16px var(--emotion-glow-color, rgba(212, 162, 76, 0.5));
       opacity: 0;
       pointer-events: none;
       transition: border-color 0.4s ease, box-shadow 0.4s ease;
@@ -354,8 +326,8 @@
 
     .meta-box {
       background: var(--input-bg);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
       padding: 0.75rem 1rem;
     }
 
@@ -394,14 +366,14 @@
       text-transform: capitalize;
     }
     .badge-start {
-      background: rgba(148, 163, 184, 0.15);
-      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.3);
       color: #cbd5e1;
     }
     .badge-target {
-      background: rgba(229, 179, 88, 0.15);
-      border: 1px solid var(--emotion-glow-color, rgba(229, 179, 88, 0.5));
-      color: var(--emotion-glow-color, #fde047);
+      background: rgba(212, 162, 76, 0.12);
+      border: 1px solid var(--emotion-glow-color, rgba(212, 162, 76, 0.4));
+      color: var(--emotion-glow-color, #e5b358);
     }
     .badge-pop-start {
       display: inline-block;
@@ -433,9 +405,9 @@
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      background: rgba(52, 211, 153, 0.15);
-      border: 1px solid var(--accent-green);
-      color: var(--accent-green);
+      background: rgba(47, 181, 160, 0.12);
+      border: 1px solid rgba(47, 181, 160, 0.4);
+      color: #2fb5a0;
       font-size: 0.8rem;
       font-weight: 700;
       padding: 0.25rem 0.6rem;
@@ -449,7 +421,7 @@
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--accent-green);
+      background: #2fb5a0;
       display: inline-block;
       animation: pulse 1.5s infinite;
     }
@@ -498,7 +470,7 @@
       gap: 3px;
       cursor: pointer;
       padding: 8px 10px;
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(11, 18, 32, 0.7);
       border: 1px solid var(--card-border);
       border-radius: 8px;
       overflow: hidden;
@@ -508,25 +480,25 @@
       flex: 1;
       min-width: 3px;
       border-radius: 2px;
-      background: rgba(229, 179, 88, 0.22);
+      background: rgba(212, 162, 76, 0.2);
       transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
       align-self: center;
     }
 
     .waveform-bar:hover {
       transform: scaleY(1.15);
-      filter: brightness(1.3);
+      filter: brightness(1.25);
     }
 
     .waveform-bar.played {
-      background: #f59e0b;
-      box-shadow: 0 0 6px rgba(245, 158, 11, 0.35);
+      background: #d4a24c;
+      box-shadow: 0 0 6px rgba(212, 162, 76, 0.35);
     }
 
     .waveform-bar.playhead-active {
-      background: #fef08a !important;
-      box-shadow: 0 0 10px #fef08a;
-      filter: brightness(1.4);
+      background: #f3efe6 !important;
+      box-shadow: 0 0 10px rgba(243, 239, 230, 0.8);
+      filter: brightness(1.3);
     }
 
     /* 2. Custom Player Controls */
@@ -545,9 +517,9 @@
       width: 44px;
       height: 44px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      background: linear-gradient(135deg, #d4a24c 0%, #b88636 100%);
       border: none;
-      color: #0b0f15;
+      color: #0b1220;
       font-size: 1.1rem;
       font-weight: bold;
       display: flex;
@@ -561,8 +533,8 @@
 
     .btn-play-round:hover {
       transform: scale(1.05);
-      filter: brightness(1.1);
-      box-shadow: 0 0 14px rgba(245, 158, 11, 0.4);
+      filter: brightness(1.08);
+      box-shadow: 0 0 14px rgba(212, 162, 76, 0.35);
     }
 
     .btn-play-round::after {
@@ -607,7 +579,7 @@
       width: 100%;
       height: 6px;
       border-radius: 3px;
-      background: #283548;
+      background: #1c273e;
       outline: none;
       cursor: pointer;
     }
@@ -620,13 +592,13 @@
       border-radius: 50%;
       background: var(--accent-gold);
       cursor: pointer;
-      box-shadow: 0 0 6px rgba(229, 179, 88, 0.6);
+      box-shadow: 0 0 6px rgba(212, 162, 76, 0.5);
       transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
     }
 
     input[type="range"]#customScrubber:hover::-webkit-slider-thumb {
-      transform: scale(1.28);
-      box-shadow: 0 0 10px rgba(229, 179, 88, 0.85);
+      transform: scale(1.25);
+      box-shadow: 0 0 10px rgba(212, 162, 76, 0.75);
     }
 
     .time-row {
@@ -641,7 +613,7 @@
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.04);
       border: 1px solid var(--card-border);
       color: var(--text-main);
       text-decoration: none;
@@ -655,10 +627,10 @@
     }
 
     .btn-download:hover {
-      background: rgba(229, 179, 88, 0.16);
+      background: rgba(212, 162, 76, 0.15);
       border-color: var(--accent-gold);
-      color: #fde047;
-      box-shadow: 0 4px 12px rgba(229, 179, 88, 0.25);
+      color: #f3efe6;
+      box-shadow: 0 4px 12px rgba(212, 162, 76, 0.2);
     }
 
     /* 3. Tempo & Dynamics Curve */
@@ -696,8 +668,8 @@
       display: inline-block;
     }
 
-    .legend-tempo { background: #e5b358; }
-    .legend-dynamics { background: #38bdf8; }
+    .legend-tempo { background: #d4a24c; }
+    .legend-dynamics { background: #5ab8f2; }
     .legend-playhead { background: #ef4444; width: 3px; height: 10px; }
 
     .canvas-container {
@@ -705,7 +677,7 @@
       width: 100%;
       border: 1px solid var(--card-border);
       border-radius: 8px;
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(11, 18, 32, 0.7);
       overflow: hidden;
       cursor: pointer;
     }
@@ -770,10 +742,7 @@
         animation-iteration-count: 1 !important;
         transition-duration: 0.001ms !important;
       }
-      .bg-layer {
-        filter: none !important;
-      }
-      .speck {
+      .twinkle-dot {
         display: none !important;
       }
       .title {
@@ -794,23 +763,13 @@
   </style>
 </head>
 <body>
-  <div class="bg-layer" aria-hidden="true"></div>
   <div class="ambient-layer" id="ambientLayer" aria-hidden="true">
-    <div class="speck speck-1"></div>
-    <div class="speck speck-2"></div>
-    <div class="speck speck-3"></div>
-    <div class="speck speck-4"></div>
-    <div class="speck speck-5"></div>
-    <div class="speck speck-6"></div>
-    <div class="speck speck-7"></div>
-    <div class="speck speck-8"></div>
-    <div class="speck speck-9"></div>
-    <div class="speck speck-10"></div>
-    <div class="speck speck-11"></div>
-    <div class="speck speck-12"></div>
-    <div class="speck speck-13"></div>
-    <div class="speck speck-14"></div>
-    <div class="speck speck-15"></div>
+    <div class="twinkle-dot twinkle-1"></div>
+    <div class="twinkle-dot twinkle-2"></div>
+    <div class="twinkle-dot twinkle-3"></div>
+    <div class="twinkle-dot twinkle-4"></div>
+    <div class="twinkle-dot twinkle-5"></div>
+    <div class="twinkle-dot twinkle-6"></div>
   </div>
 
   <div class="container">
@@ -957,15 +916,16 @@
     let isUserScrubbing = false;
 
     const emotionGlowColors = {
-      'romantic': '#ec4899',
-      'happy': '#eab308',
-      'joyful': '#f59e0b',
-      'peaceful': '#10b981',
-      'calm': '#14b8a6',
-      'devotional': '#8b5cf6',
-      'serious': '#a855f7',
-      'energetic': '#ef4444',
-      'sad': '#64748b'
+      'happy': '#e5b358',
+      'joyful': '#e5b358',
+      'energetic': '#ff8a4c',
+      'light': '#5ab8f2',
+      'peaceful': '#2fb5a0',
+      'calm': '#2fb5a0',
+      'devotional': '#f2a03d',
+      'romantic': '#a78bfa',
+      'sad': '#6f86e8',
+      'serious': '#94a3b8'
     };
 
     document.addEventListener('visibilitychange', () => {
@@ -1122,7 +1082,7 @@
         if (data.success && data.audio_url) {
           // Fill metadata strictly above the audio player (NO file paths)
           const targetEmo = (data.target_emotion || '').toLowerCase();
-          const glowColor = emotionGlowColors[targetEmo] || '#e5b358';
+          const glowColor = emotionGlowColors[targetEmo] || '#d4a24c';
           playerSection.style.setProperty('--emotion-glow-color', glowColor);
 
           const valRaga = document.getElementById('valRaga');
@@ -1545,11 +1505,11 @@
       const plotH = height - padT - padB;
 
       // Dark background
-      ctx.fillStyle = '#0b0f15';
+      ctx.fillStyle = '#0b1220';
       ctx.fillRect(padL, padT, plotW, plotH);
 
       // Horizontal grid lines & labels
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
       ctx.lineWidth = 1;
 
       for (let r = 0; r <= 4; r++) {
@@ -1561,7 +1521,7 @@
 
         // Left axis: BPM (180 to 40)
         const bpmVal = Math.round(180 - (r / 4) * 140);
-        ctx.fillStyle = '#94a3b8';
+        ctx.fillStyle = '#a9b4c8';
         ctx.font = '10px monospace';
         ctx.textAlign = 'right';
         ctx.fillText(`${bpmVal}`, padL - 6, y + 3);
@@ -1581,28 +1541,28 @@
         ctx.lineTo(x, padT + plotH);
         ctx.stroke();
 
-        ctx.fillStyle = '#94a3b8';
+        ctx.fillStyle = '#a9b4c8';
         ctx.font = '10px monospace';
         ctx.textAlign = 'center';
         ctx.fillText(`${s}s`, x, padT + plotH + 16);
       }
 
       // Plot border
-      ctx.strokeStyle = '#283548';
+      ctx.strokeStyle = '#1e2c47';
       ctx.strokeRect(padL, padT, plotW, plotH);
 
       // Axis Headings
-      ctx.fillStyle = '#e5b358';
+      ctx.fillStyle = '#d4a24c';
       ctx.font = '9px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('BPM', padL / 2, padT - 5);
 
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#5ab8f2';
       ctx.fillText('RMS', width - padR / 2, padT - 5);
 
-      // 1. Dynamics line (Cyan)
+      // 1. Dynamics line (Sky Blue)
       if (dynamicsData && dynamicsData.length > 1) {
-        ctx.strokeStyle = '#38bdf8';
+        ctx.strokeStyle = '#5ab8f2';
         ctx.lineWidth = 2;
         ctx.beginPath();
         for (let i = 0; i < dynamicsData.length; i++) {
@@ -1617,7 +1577,7 @@
 
       // 2. Tempo line (Gold)
       if (tempoData && tempoData.length > 1) {
-        ctx.strokeStyle = '#e5b358';
+        ctx.strokeStyle = '#d4a24c';
         ctx.lineWidth = 2;
         if (isOverallLowConfidence) {
           ctx.setLineDash([6, 4]); // Dashed if more than half windows are low confidence

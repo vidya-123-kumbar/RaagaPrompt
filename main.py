@@ -25,12 +25,6 @@ if not os.path.exists(CLIPS_DIR):
     os.makedirs(CLIPS_DIR, exist_ok=True)
 app.mount("/dataset_clips", StaticFiles(directory=CLIPS_DIR), name="dataset_clips")
 
-# Mount static directory for static assets (e.g. background image)
-STATIC_DIR = "static"
-if not os.path.exists(STATIC_DIR):
-    os.makedirs(STATIC_DIR, exist_ok=True)
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-
 class PromptRequest(BaseModel):
     prompt: str
 
