@@ -34,7 +34,6 @@ h1 span{color:var(--accent)}
   background:var(--accent);color:var(--on-accent);transition:transform .15s ease-out,box-shadow .15s ease-out}
 .btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(212,162,76,.3)}
 .btn:active{transform:scale(.97)}
-.btn.alt{background:#232c52;color:var(--text)}
 .btn.full{width:100%;margin-top:6px}
 .btn[disabled]{opacity:.6;cursor:wait;transform:none}
 .art{margin-top:34px;max-width:300px;opacity:.9}
@@ -49,10 +48,6 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:tran
 .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font:600 .8rem var(--sans);padding:8px 10px;cursor:pointer}
 .hint{font-size:.8rem;color:var(--muted);margin:6px 0 0}
 .msg{min-height:1.4em;margin:12px 0 0;font-size:.9rem;color:var(--err)}
-.or{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--muted);font-size:.85rem}
-.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
-.guest{display:block;text-align:center;padding:12px;border-radius:999px;border:1px solid var(--accent);color:var(--accent-hi);font-weight:600;font-size:.92rem}
-.guest:hover{background:rgba(212,162,76,.1)}
 footer{padding:0 0 34px;color:var(--muted);font-size:.85rem;text-align:center}
 @media (max-width:860px){.hero{grid-template-columns:1fr;gap:34px;padding:34px 0 50px}.links{display:none}.art{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -63,16 +58,15 @@ footer{padding:0 0 34px;color:var(--muted);font-size:.85rem;text-align:center}
   <nav aria-label="Main">
     <a class="brand" href="/" aria-label="RagaPrompt home">Raga<b>Prompt</b></a>
     <div class="links"><a href="/">Home</a><a href="/#ragas">Ragas</a><a href="/#how">How it works</a></div>
-    <div class="right"><a href="/app">Guest</a><a class="join" href="#" id="navjoin">Create an account</a></div>
+    <div class="right"><a class="join" href="#" id="navjoin">Create an account</a></div>
   </nav>
 
   <main class="hero">
     <div>
       <h1><span>Listen</span> to how<br>you feel.</h1>
-      <p class="lede">Log in to save your favorite clips and see what you played. Prefer not to sign up? Continue as a guest and play everything.</p>
+      <p class="lede">Log in to save your favorite clips and see what you played.</p>
       <div class="row">
         <a class="btn" href="#form" id="heroLogin">Log in</a>
-        <a class="btn alt" href="/app">Continue as guest</a>
       </div>
       <svg class="art" viewBox="0 0 300 150" fill="none" stroke="#d4a24c" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <circle cx="62" cy="96" r="36"/><circle cx="62" cy="96" r="11" opacity=".6"/>
@@ -100,8 +94,6 @@ footer{padding:0 0 34px;color:var(--muted);font-size:.85rem;text-align:center}
         <p class="msg" id="msg" role="alert"></p>
         <button class="btn full" id="go" type="submit">Log in</button>
       </form>
-      <div class="or">or</div>
-      <a class="guest" href="/app">Continue as guest</a>
     </section>
   </main>
   <footer>RagaPrompt · Recorded Indian classical ragas matched to a mood</footer>
@@ -147,9 +139,9 @@ $('f').addEventListener('submit',async e=>{
     }
     const l=await call('/api/login',{username,password});
     if(l.ok){location.href='/app';return;}
-    msg.textContent=l.status===404?'Accounts are not set up yet. You can continue as a guest.':err(l.data,'Wrong username or password');
+    msg.textContent=l.status===404?'Accounts are not set up yet.':err(l.data,'Wrong username or password');
   }catch(x){
-    msg.textContent='Can’t reach the server. You can continue as a guest.';
+    msg.textContent='Can’t reach the server.';
   }finally{$('go').disabled=false;}
 });
 
