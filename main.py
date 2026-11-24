@@ -107,7 +107,7 @@ def get_app():
 
 @app.post("/api/signup")
 def signup(req: AuthRequest, request: Request):
-    """Creates a new user, signs them in, and returns username."""
+    """Creates a new user and returns username without setting a session."""
     err = validate_credentials(req.username, req.password)
     if err:
         raise HTTPException(status_code=400, detail=err)
@@ -117,8 +117,6 @@ def signup(req: AuthRequest, request: Request):
     except sqlite3.IntegrityError:
         raise HTTPException(status_code=409, detail="Username already taken")
 
-    request.session["user_id"] = user["id"]
-    request.session["username"] = user["username"]
     return {"username": user["username"]}
 
 @app.post("/api/login")

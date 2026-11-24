@@ -818,7 +818,12 @@
     <!-- Player & Metadata Card (Shown only when a clip is successfully retrieved) -->
     <div id="playerSection" class="card player-section">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-        <span class="badge-real">&#10003; Real recording</span>
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <span class="badge-real">&#10003; Real recording</span>
+          <button id="favoriteBtn" class="fav-heart-btn" title="Add to favorites" onclick="toggleCurrentFavorite()" aria-label="Favorite" style="background: rgba(212, 162, 76, 0.12); border: 1px solid var(--card-border); color: var(--accent-gold); border-radius: 50%; width: 34px; height: 34px; display: inline-flex; justify-content: center; align-items: center; font-size: 1.25rem; cursor: pointer; transition: all 0.2s;">
+            <span id="favHeartIcon">&#9825;</span>
+          </button>
+        </div>
         <span id="clipDurationBadge" style="font-size: 0.82rem; color: var(--accent-gold); font-weight: 600;"></span>
       </div>
 
@@ -1033,6 +1038,11 @@
       document.getElementById('clipDurationBadge').innerText = '';
       document.getElementById('chipAvgTempo').innerText = '-';
       document.getElementById('chipPeakLoudness').innerText = '-';
+
+      currentResult = null;
+      if (typeof updateHeartForCurrentResult === 'function') {
+        updateHeartForCurrentResult();
+      }
       document.getElementById('chipClipLength').innerText = '-';
       document.getElementById('currentTimeDisplay').innerText = '00:00';
       document.getElementById('totalTimeDisplay').innerText = '00:00';
@@ -1124,6 +1134,15 @@
           playerSection.classList.remove('anim-out');
           playerSection.classList.add('anim-in');
           playerSection.style.display = 'flex';
+
+          currentResult = {
+            prompt: promptText,
+            raga: data.raga_display || data.detected_raga,
+            emotion: data.target_emotion || data.start_emotion || ''
+          };
+          if (typeof updateHeartForCurrentResult === 'function') {
+            updateHeartForCurrentResult();
+          }
 
           // Web Audio analysis
           analyzeAndDisplayClip(streamUrl, data.raga_display || data.detected_raga, data.target_emotion);
@@ -1723,6 +1742,248 @@
       }
       isUserScrubbing = false;
     });
+    // --- Auth, Favorites & Toast Management ---
+    let isLoggedIn = false;
+    let userFavorites = [];
+    let currentResult = null;
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastMsg');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3000);
+    }
+
+    function findMatchingFavorite(prompt, raga, emotion) {
+      if (!userFavorites || !userFavorites.length) return null;
+      const p = (prompt || '').trim().toLowerCase();
+      const r = (raga || '').trim().toLowerCase();
+      const e = (emotion || '').trim().toLowerCase();
+      return userFavorites.find(f => 
+        (f.prompt || '').trim().toLowerCase() === p &&
+        (f.raga || '').trim().toLowerCase() === r &&
+        (f.emotion || '').trim().toLowerCase() === e
+      ) || null;
+    }
+
+    function updateHeartForCurrentResult() {
+      const favHeartIcon = document.getElementById('favHeartIcon');
+      const favoriteBtn = document.getElementById('favoriteBtn');
+      if (!favHeartIcon || !favoriteBtn) return;
+
+      if (!currentResult) {
+        favHeartIcon.innerHTML = '&#9825;';
+        favoriteBtn.style.background = 'rgba(212, 162, 76, 0.12)';
+        favoriteBtn.style.borderColor = 'var(--card-border)';
+        favoriteBtn.title = 'Add to favorites';
+        return;
+      }
+
+      const match = findMatchingFavorite(currentResult.prompt, currentResult.raga, currentResult.emotion);
+      if (match) {
+        favHeartIcon.innerHTML = '&#9829;';
+        favoriteBtn.style.background = 'rgba(212, 162, 76, 0.28)';
+        favoriteBtn.style.borderColor = 'var(--accent-gold)';
+        favoriteBtn.title = 'Remove from favorites';
+      } else {
+        favHeartIcon.innerHTML = '&#9825;';
+        favoriteBtn.style.background = 'rgba(212, 162, 76, 0.12)';
+        favoriteBtn.style.borderColor = 'var(--card-border)';
+        favoriteBtn.title = 'Add to favorites';
+      }
+    }
+
+    async function loadFavorites() {
+      if (!isLoggedIn) {
+        userFavorites = [];
+        updateHeartForCurrentResult();
+        return;
+      }
+      try {
+        const res = await fetch('/api/favorites', { credentials: 'same-origin' });
+        if (res.ok) {
+          userFavorites = await res.json();
+          updateHeartForCurrentResult();
+          renderFavoritesPanel();
+        }
+      } catch (e) {
+        console.error('Failed to load favorites', e);
+      }
+    }
+
+    async function toggleCurrentFavorite() {
+      if (!isLoggedIn) {
+        window.location.href = '/login';
+        return;
+      }
+      if (!currentResult) return;
+
+      const existing = findMatchingFavorite(currentResult.prompt, currentResult.raga, currentResult.emotion);
+      const favHeartIcon = document.getElementById('favHeartIcon');
+      const favoriteBtn = document.getElementById('favoriteBtn');
+
+      if (!existing) {
+        // Optimistic UI update to filled
+        if (favHeartIcon) favHeartIcon.innerHTML = '&#9829;';
+        if (favoriteBtn) {
+          favoriteBtn.style.background = 'rgba(212, 162, 76, 0.28)';
+          favoriteBtn.style.borderColor = 'var(--accent-gold)';
+          favoriteBtn.title = 'Remove from favorites';
+        }
+        try {
+          const res = await fetch('/api/favorites', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+              prompt: currentResult.prompt,
+              raga: currentResult.raga,
+              emotion: currentResult.emotion
+            })
+          });
+          if (res.ok) {
+            const saved = await res.json();
+            if (!userFavorites.some(f => f.id === saved.id)) {
+              userFavorites.push(saved);
+            }
+            updateHeartForCurrentResult();
+            renderFavoritesPanel();
+          } else {
+            updateHeartForCurrentResult();
+            showToast('Could not save favorite');
+          }
+        } catch (e) {
+          updateHeartForCurrentResult();
+          showToast('Could not save favorite');
+        }
+      } else {
+        // Optimistic UI update to empty
+        const favId = existing.id;
+        if (favHeartIcon) favHeartIcon.innerHTML = '&#9825;';
+        if (favoriteBtn) {
+          favoriteBtn.style.background = 'rgba(212, 162, 76, 0.12)';
+          favoriteBtn.style.borderColor = 'var(--card-border)';
+          favoriteBtn.title = 'Add to favorites';
+        }
+        try {
+          const res = await fetch(`/api/favorites/${favId}`, {
+            method: 'DELETE',
+            credentials: 'same-origin'
+          });
+          if (res.ok) {
+            userFavorites = userFavorites.filter(f => f.id !== favId);
+            updateHeartForCurrentResult();
+            renderFavoritesPanel();
+          } else {
+            updateHeartForCurrentResult();
+            showToast('Could not remove favorite');
+          }
+        } catch (e) {
+          updateHeartForCurrentResult();
+          showToast('Could not remove favorite');
+        }
+      }
+    }
+
+    async function deleteFavoriteById(favId) {
+      if (!isLoggedIn) {
+        window.location.href = '/login';
+        return;
+      }
+      const prevFavs = [...userFavorites];
+      userFavorites = userFavorites.filter(f => f.id !== favId);
+      renderFavoritesPanel();
+      updateHeartForCurrentResult();
+
+      try {
+        const res = await fetch(`/api/favorites/${favId}`, {
+          method: 'DELETE',
+          credentials: 'same-origin'
+        });
+        if (!res.ok) {
+          userFavorites = prevFavs;
+          renderFavoritesPanel();
+          updateHeartForCurrentResult();
+          showToast('Could not remove favorite');
+        }
+      } catch (e) {
+        userFavorites = prevFavs;
+        renderFavoritesPanel();
+        updateHeartForCurrentResult();
+        showToast('Could not remove favorite');
+      }
+    }
+
+    function renderFavoritesPanel() {
+      const listEl = document.getElementById('favoritesList');
+      if (!listEl) return;
+      if (!userFavorites || userFavorites.length === 0) {
+        listEl.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 2.5rem 1rem; font-size: 0.95rem;">No favorites yet</div>';
+        return;
+      }
+
+      listEl.innerHTML = userFavorites.map(fav => `
+        <div class="fav-item" style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border); border-radius: 10px; padding: 0.85rem 1rem; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 180px;">
+            <div style="font-size: 0.95rem; color: var(--text-main); font-weight: 500; word-break: break-word; margin-bottom: 4px;">
+              "${escapeHtml(fav.prompt)}"
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; font-size: 0.8rem; color: var(--text-muted);">
+              <span>Raga: <strong style="color: var(--accent-gold);">${escapeHtml(fav.raga)}</strong></span>
+              <span>&bull;</span>
+              <span>Emotion: <strong style="color: var(--text-main);">${escapeHtml(fav.emotion)}</strong></span>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
+            <button onclick="playFavorite('${encodeURIComponent(fav.prompt)}')" style="background: linear-gradient(135deg, #d4a24c 0%, #b88636 100%); color: #0b1220; border: none; border-radius: 6px; padding: 6px 14px; font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: transform 0.15s ease;" title="Play this prompt">
+              &#9654; Play
+            </button>
+            <button onclick="deleteFavoriteById(${fav.id})" style="background: rgba(212, 162, 76, 0.15); border: 1px solid var(--card-border); color: var(--accent-gold); border-radius: 50%; width: 32px; height: 32px; display: inline-flex; justify-content: center; align-items: center; font-size: 1.1rem; cursor: pointer;" title="Remove from favorites" aria-label="Remove favorite">
+              &#9829;
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function playFavorite(encodedPrompt) {
+      const p = decodeURIComponent(encodedPrompt);
+      const input = document.getElementById('promptInput');
+      if (input) {
+        input.value = p;
+        closeFavoritesModal();
+        submitPrompt();
+      }
+    }
+
+    function openFavoritesModal() {
+      if (!isLoggedIn) {
+        window.location.href = '/login';
+        return;
+      }
+      renderFavoritesPanel();
+      const m = document.getElementById('favoritesModal');
+      if (m) m.style.display = 'flex';
+    }
+
+    function closeFavoritesModal() {
+      const m = document.getElementById('favoritesModal');
+      if (m) m.style.display = 'none';
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, s => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[s]));
+    }
+
+    window.addEventListener('click', e => {
+      const m = document.getElementById('favoritesModal');
+      if (e.target === m) {
+        closeFavoritesModal();
+      }
+    });
+
     // Auth status & logout
     async function checkAuth() {
       try {
@@ -1731,19 +1992,32 @@
         if (!authHeader) return;
         if (res.ok) {
           const data = await res.json();
+          isLoggedIn = true;
           authHeader.innerHTML = `
+            <button id="headerFavBtn" onclick="openFavoritesModal()" style="background: rgba(212,162,76,0.1); border: 1px solid var(--card-border); color: var(--accent-gold); border-radius: 999px; padding: 4px 14px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 4px;">
+              <span>&#9829;</span> Favorites
+            </button>
             <span style="color: var(--text-muted);">Logged in as <strong style="color: var(--accent-gold);">${data.username}</strong></span>
             <button id="logoutBtn" onclick="handleLogout()" style="background: rgba(212, 162, 76, 0.1); border: 1px solid var(--accent-gold); color: var(--accent-gold); border-radius: 999px; padding: 4px 14px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s;">Log out</button>
           `;
+          loadFavorites();
         } else {
+          isLoggedIn = false;
           authHeader.innerHTML = `
+            <button id="headerFavBtn" onclick="openFavoritesModal()" style="background: rgba(212,162,76,0.1); border: 1px solid var(--card-border); color: var(--accent-gold); border-radius: 999px; padding: 4px 14px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 4px;">
+              <span>&#9829;</span> Favorites
+            </button>
             <a href="/login" id="loginLink" style="color: var(--accent-gold); text-decoration: none; font-size: 0.82rem; border: 1px solid var(--card-border); border-radius: 999px; padding: 4px 14px; transition: all 0.2s;">Log in</a>
           `;
         }
       } catch (e) {
+        isLoggedIn = false;
         const authHeader = document.getElementById('authHeader');
         if (authHeader) {
           authHeader.innerHTML = `
+            <button id="headerFavBtn" onclick="openFavoritesModal()" style="background: rgba(212,162,76,0.1); border: 1px solid var(--card-border); color: var(--accent-gold); border-radius: 999px; padding: 4px 14px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 4px;">
+              <span>&#9829;</span> Favorites
+            </button>
             <a href="/login" id="loginLink" style="color: var(--accent-gold); text-decoration: none; font-size: 0.82rem; border: 1px solid var(--card-border); border-radius: 999px; padding: 4px 14px;">Log in</a>
           `;
         }
@@ -1760,5 +2034,23 @@
 
     checkAuth();
   </script>
+
+  <!-- Favorites Modal / Panel -->
+  <div id="favoritesModal" style="display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(5, 10, 20, 0.92); justify-content: center; align-items: center; padding: 1rem;">
+    <div class="card" style="width: 100%; max-width: 600px; max-height: 85vh; display: flex; flex-direction: column; gap: 1rem; position: relative; border-color: rgba(212, 162, 76, 0.35);">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 0.75rem;">
+        <h2 style="font-size: 1.25rem; color: var(--accent-gold); font-weight: 700; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+          <span style="color: var(--accent-gold);">&#9829;</span> Saved Favorites
+        </h2>
+        <button onclick="closeFavoritesModal()" style="background: none; border: none; color: var(--text-muted); font-size: 1.6rem; cursor: pointer; line-height: 1; padding: 0 4px;" aria-label="Close">&times;</button>
+      </div>
+      <div id="favoritesList" style="overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; padding-right: 4px; max-height: 60vh;">
+        <!-- Loaded dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastMsg" style="position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: rgba(18, 27, 48, 0.95); border: 1px solid var(--accent-gold); color: var(--text-main); padding: 8px 20px; border-radius: 999px; font-size: 0.88rem; z-index: 2000; display: none; box-shadow: 0 6px 18px rgba(0,0,0,0.5);"></div>
 </body>
 </html>

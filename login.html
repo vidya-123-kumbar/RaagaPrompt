@@ -108,6 +108,7 @@ function setMode(m){
   $('go').textContent=m==='login'?'Log in':'Create account';
   $('uh').hidden=$('ph').hidden=(m==='login');
   $('p').autocomplete=m==='login'?'current-password':'new-password';
+  $('msg').style.color='';
   $('msg').textContent='';
 }
 $('tLogin').onclick=()=>setMode('login'); $('tSign').onclick=()=>setMode('signup');
@@ -135,12 +136,25 @@ $('f').addEventListener('submit',async e=>{
   try{
     if(mode==='signup'){
       const s=await call('/api/signup',{username,password});
-      if(!s.ok){msg.textContent=err(s.data,'Could not create the account.');return;}
+      if(!s.ok){
+        msg.style.color='var(--err)';
+        msg.textContent=err(s.data,'Could not create the account.');
+        return;
+      }
+      setMode('login');
+      $('u').value=username;
+      $('p').value='';
+      msg.style.color='#4ade80';
+      msg.textContent='Account created. Please log in.';
+      $('p').focus();
+      return;
     }
+    msg.style.color='var(--err)';
     const l=await call('/api/login',{username,password});
     if(l.ok){location.href='/app';return;}
     msg.textContent=l.status===404?'Accounts are not set up yet.':err(l.data,'Wrong username or password');
   }catch(x){
+    msg.style.color='var(--err)';
     msg.textContent='Can’t reach the server.';
   }finally{$('go').disabled=false;}
 });

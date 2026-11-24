@@ -137,8 +137,25 @@ def get_user_by_id(user_id: int) -> Optional[Dict[str, Any]]:
     finally:
         conn.close()
 
+def get_favorite_by_attributes(user_id: int, prompt: str, raga: str, emotion: str) -> Optional[Dict[str, Any]]:
+    """Checks if a favorite exists for user_id, prompt, raga, and emotion."""
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, user_id, prompt, raga, emotion, created_at FROM favorites WHERE user_id = ? AND prompt = ? AND raga = ? AND emotion = ?",
+            (user_id, prompt, raga, emotion)
+        )
+        row = cursor.fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
 def add_favorite(user_id: int, prompt: str, raga: str, emotion: str) -> Dict[str, Any]:
-    """Adds a favorite item for the user."""
+    """Adds a favorite item for the user, or returns existing row if duplicate."""
+    existing = get_favorite_by_attributes(user_id, prompt, raga, emotion)
+    if existing:
+        return existing
     now = datetime.now(timezone.utc).isoformat()
     conn = get_connection()
     try:

@@ -1,5 +1,5 @@
 """
-test_accounts.py - Pytest suite for accounts, authentication, page routes, and playback.
+test_accounts.py - Pytest suite for accounts, authentication, page routes, favorites, and playback.
 Uses a temporary SQLite database for test isolation, never touching production databases.
 """
 
@@ -41,17 +41,22 @@ def test_page_routes_return_200(client):
     assert res_root.status_code == 200
     assert "Log in" in res_root.text or "RagaPrompt" in res_root.text
 
-def test_signup_success(client):
-    """Verify signup creates a new user and signs them in."""
+def test_signup_does_not_set_session(client):
+    """Verify signup creates user without setting session, and /api/me returns 401 until login."""
     res = client.post("/api/signup", json={"username": "valid_user", "password": "password123"})
     assert res.status_code == 200
-    data = res.json()
-    assert data["username"] == "valid_user"
+    assert res.json()["username"] == "valid_user"
 
-    # Verify session cookie was set and /api/me works
+    # Verify session is NOT set; /api/me returns 401
     me_res = client.get("/api/me")
-    assert me_res.status_code == 200
-    assert me_res.json()["username"] == "valid_user"
+    assert me_res.status_code == 401
+
+    # After explicit login, /api/me returns 200
+    login_res = client.post("/api/login", json={"username": "valid_user", "password": "password123"})
+    assert login_res.status_code == 200
+    me_logged_in = client.get("/api/me")
+    assert me_logged_in.status_code == 200
+    assert me_logged_in.json()["username"] == "valid_user"
 
 def test_duplicate_signup_returns_409(client):
     """Verify duplicate username signup returns 409."""
@@ -64,10 +69,8 @@ def test_duplicate_signup_returns_409(client):
 
 def test_wrong_password_returns_401(client):
     """Verify login with wrong password returns 401."""
-    # First sign up
     client.post("/api/signup", json={"username": "bob", "password": "correct_password"})
 
-    # Try login with bad password in new client session
     new_client = TestClient(app)
     res = new_client.post("/api/login", json={"username": "bob", "password": "wrong_password"})
     assert res.status_code == 401
@@ -75,11 +78,8 @@ def test_wrong_password_returns_401(client):
 
 def test_login_then_api_me_succeeds(client):
     """Verify login followed by GET /api/me succeeds."""
-    # Create user
     client.post("/api/signup", json={"username": "charlie", "password": "mypassword123"})
-    client.post("/api/logout")
 
-    # Login in a clean client session
     auth_client = TestClient(app)
     login_res = auth_client.post("/api/login", json={"username": "charlie", "password": "mypassword123"})
     assert login_res.status_code == 200
@@ -92,6 +92,7 @@ def test_login_then_api_me_succeeds(client):
 def test_logout_then_api_me_returns_401(client):
     """Verify logout clears session and subsequent /api/me returns 401."""
     client.post("/api/signup", json={"username": "diana", "password": "password123"})
+    client.post("/api/login", json={"username": "diana", "password": "password123"})
     assert client.get("/api/me").status_code == 200
 
     logout_res = client.post("/api/logout")
@@ -104,6 +105,7 @@ def test_logout_then_api_me_returns_401(client):
 def test_favorites_add_list_delete(client):
     """Verify adding, listing, and deleting favorites for authenticated user."""
     client.post("/api/signup", json={"username": "edward", "password": "password123"})
+    client.post("/api/login", json={"username": "edward", "password": "password123"})
 
     # Add favorite
     add_res = client.post("/api/favorites", json={
@@ -133,11 +135,69 @@ def test_favorites_add_list_delete(client):
     assert list_after.status_code == 200
     assert len(list_after.json()) == 0
 
+def test_duplicate_favorite_returns_same_row(client):
+    """Verify adding a duplicate favorite returns the existing row without adding duplicate."""
+    client.post("/api/signup", json={"username": "dup_user", "password": "password123"})
+    client.post("/api/login", json={"username": "dup_user", "password": "password123"})
+
+    payload = {
+        "prompt": "I am sad, make me romantic using Madhuvanti",
+        "raga": "Madhuvanti",
+        "emotion": "romantic"
+    }
+
+    res1 = client.post("/api/favorites", json=payload)
+    assert res1.status_code == 200
+    fav1 = res1.json()
+
+    # Second call with identical payload
+    res2 = client.post("/api/favorites", json=payload)
+    assert res2.status_code == 200
+    fav2 = res2.json()
+
+    # Must return the same row (same id)
+    assert fav1["id"] == fav2["id"]
+
+    # Total favorites list must only have 1 item
+    list_res = client.get("/api/favorites")
+    assert list_res.status_code == 200
+    assert len(list_res.json()) == 1
+
+def test_user_only_sees_their_own_favorites(client):
+    """Verify users only see their own favorites."""
+    client_a = TestClient(app)
+    client_a.post("/api/signup", json={"username": "user_a", "password": "password123"})
+    client_a.post("/api/login", json={"username": "user_a", "password": "password123"})
+    fav_a = client_a.post("/api/favorites", json={
+        "prompt": "Prompt for A",
+        "raga": "Yaman",
+        "emotion": "peaceful"
+    }).json()
+
+    client_b = TestClient(app)
+    client_b.post("/api/signup", json={"username": "user_b", "password": "password123"})
+    client_b.post("/api/login", json={"username": "user_b", "password": "password123"})
+    fav_b = client_b.post("/api/favorites", json={
+        "prompt": "Prompt for B",
+        "raga": "Bhupali",
+        "emotion": "happy"
+    }).json()
+
+    list_a = client_a.get("/api/favorites").json()
+    assert len(list_a) == 1
+    assert list_a[0]["id"] == fav_a["id"]
+    assert list_a[0]["prompt"] == "Prompt for A"
+
+    list_b = client_b.get("/api/favorites").json()
+    assert len(list_b) == 1
+    assert list_b[0]["id"] == fav_b["id"]
+    assert list_b[0]["prompt"] == "Prompt for B"
+
 def test_user_cannot_delete_another_users_favorite(client):
     """Verify a user cannot delete another user's favorite (returns 403)."""
-    # User 1 creates favorite
     client1 = TestClient(app)
     client1.post("/api/signup", json={"username": "user1", "password": "password123"})
+    client1.post("/api/login", json={"username": "user1", "password": "password123"})
     fav_res = client1.post("/api/favorites", json={
         "prompt": "Feeling happy with Bhoop",
         "raga": "Bhupali",
@@ -145,9 +205,9 @@ def test_user_cannot_delete_another_users_favorite(client):
     })
     fav_id = fav_res.json()["id"]
 
-    # User 2 tries to delete user 1's favorite
     client2 = TestClient(app)
     client2.post("/api/signup", json={"username": "user2", "password": "password123"})
+    client2.post("/api/login", json={"username": "user2", "password": "password123"})
     del_res = client2.delete(f"/api/favorites/{fav_id}")
     assert del_res.status_code == 403
     assert "Forbidden" in del_res.json()["detail"]
@@ -159,7 +219,6 @@ def test_user_cannot_delete_another_users_favorite(client):
 def test_app_generation_works_without_login(client):
     """Verify /app generation works without login (guest user)."""
     guest_client = TestClient(app)
-    # Ensure guest is not authenticated
     assert guest_client.get("/api/me").status_code == 401
 
     res = guest_client.post("/api/generate", json={"prompt": "I am stressed, play raga Yaman to feel calm"})
@@ -174,6 +233,7 @@ def test_app_generation_works_without_login(client):
 def test_generation_records_history_for_logged_in_user(client):
     """Verify generating audio records an entry in history when logged in."""
     client.post("/api/signup", json={"username": "hist_user", "password": "password123"})
+    client.post("/api/login", json={"username": "hist_user", "password": "password123"})
 
     gen_res = client.post("/api/generate", json={"prompt": "I am stressed, play raga Yaman to feel calm"})
     assert gen_res.status_code == 200
