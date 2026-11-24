@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in · RagaPrompt</title>
+<meta name="color-scheme" content="dark">
+<style>
+:root{
+  --accent:#d4a24c;      /* change this one value to recolor the page, e.g. #ff2d6f */
+  --accent-hi:#f0c878; --on-accent:#1a1205;
+  --bg:#0a1126; --card:rgba(18,27,48,.9); --line:rgba(255,255,255,.1);
+  --text:#f3efe6; --muted:#a9b4c8; --err:#ff8a8a;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:var(--sans);color:var(--text);line-height:1.55;
+  background:radial-gradient(ellipse 70% 50% at 80% 30%,rgba(212,162,76,.09),transparent 70%),var(--bg)}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 22px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:18px;padding:12px 22px;border-radius:14px;background:rgba(8,13,25,.8);border:1px solid var(--line)}
+.brand{font-weight:800;font-size:1.15rem;letter-spacing:.01em}.brand b{color:var(--accent)}
+.links{display:flex;gap:26px;font-size:.92rem;color:var(--muted)}
+.links a:hover{color:var(--text)}
+.right{display:flex;gap:16px;align-items:center;font-size:.92rem}
+.right .join{color:var(--accent-hi);font-weight:600}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:56px 0 70px}
+h1{font-size:clamp(2.4rem,5.6vw,4rem);line-height:1.05;margin:0 0 18px;font-weight:800;letter-spacing:-.02em}
+h1 span{color:var(--accent)}
+.lede{color:var(--muted);max-width:30em;margin:0 0 28px}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;justify-content:center;align-items:center;padding:13px 26px;border-radius:999px;border:0;font:700 .85rem var(--sans);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;
+  background:var(--accent);color:var(--on-accent);transition:transform .15s ease-out,box-shadow .15s ease-out}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(212,162,76,.3)}
+.btn:active{transform:scale(.97)}
+.btn.alt{background:#232c52;color:var(--text)}
+.btn.full{width:100%;margin-top:6px}
+.btn[disabled]{opacity:.6;cursor:wait;transform:none}
+.art{margin-top:34px;max-width:300px;opacity:.9}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:0 18px 44px rgba(0,0,0,.45)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#080d19;padding:5px;border-radius:999px;margin-bottom:20px}
+.tabs button{border:0;border-radius:999px;padding:10px;background:transparent;color:var(--muted);font:600 .92rem var(--sans);cursor:pointer;transition:background-color .2s,color .2s}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--on-accent)}
+label{display:block;font-size:.88rem;color:var(--muted);margin:14px 0 6px}
+.field{position:relative}
+input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#080d19;color:var(--text);font:1rem var(--sans)}
+input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font:600 .8rem var(--sans);padding:8px 10px;cursor:pointer}
+.hint{font-size:.8rem;color:var(--muted);margin:6px 0 0}
+.msg{min-height:1.4em;margin:12px 0 0;font-size:.9rem;color:var(--err)}
+.or{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--muted);font-size:.85rem}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.guest{display:block;text-align:center;padding:12px;border-radius:999px;border:1px solid var(--accent);color:var(--accent-hi);font-weight:600;font-size:.92rem}
+.guest:hover{background:rgba(212,162,76,.1)}
+footer{padding:0 0 34px;color:var(--muted);font-size:.85rem;text-align:center}
+@media (max-width:860px){.hero{grid-template-columns:1fr;gap:34px;padding:34px 0 50px}.links{display:none}.art{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav aria-label="Main">
+    <a class="brand" href="/" aria-label="RagaPrompt home">Raga<b>Prompt</b></a>
+    <div class="links"><a href="/">Home</a><a href="/#ragas">Ragas</a><a href="/#how">How it works</a></div>
+    <div class="right"><a href="/app">Guest</a><a class="join" href="#" id="navjoin">Create an account</a></div>
+  </nav>
+
+  <main class="hero">
+    <div>
+      <h1><span>Listen</span> to how<br>you feel.</h1>
+      <p class="lede">Log in to save your favorite clips and see what you played. Prefer not to sign up? Continue as a guest and play everything.</p>
+      <div class="row">
+        <a class="btn" href="#form" id="heroLogin">Log in</a>
+        <a class="btn alt" href="/app">Continue as guest</a>
+      </div>
+      <svg class="art" viewBox="0 0 300 150" fill="none" stroke="#d4a24c" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="62" cy="96" r="36"/><circle cx="62" cy="96" r="11" opacity=".6"/>
+        <path d="M96 78 L270 22 M99 86 L273 30" /><path d="M270 22l6-5M273 30l6-5"/>
+        <path d="M120 71v14M150 61v14M180 52v14M210 42v14M240 33v14" opacity=".6"/>
+        <path d="M190 118c12-14 12-30 0-44M212 122c18-20 18-44 0-62M234 126c24-26 24-58 0-80" opacity=".35"/>
+      </svg>
+    </div>
+
+    <section class="card" id="form" aria-label="Account">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tLogin" aria-selected="true" aria-controls="f">Log in</button>
+        <button role="tab" id="tSign" aria-selected="false" aria-controls="f">Sign up</button>
+      </div>
+      <form id="f" novalidate>
+        <label for="u">Username</label>
+        <input id="u" name="username" autocomplete="username" maxlength="20" required>
+        <p class="hint" id="uh" hidden>3 to 20 letters, digits or underscores.</p>
+        <label for="p">Password</label>
+        <div class="field">
+          <input id="p" name="password" type="password" autocomplete="current-password" required>
+          <button type="button" class="eye" id="eye" aria-label="Show password">Show</button>
+        </div>
+        <p class="hint" id="ph" hidden>At least 8 characters.</p>
+        <p class="msg" id="msg" role="alert"></p>
+        <button class="btn full" id="go" type="submit">Log in</button>
+      </form>
+      <div class="or">or</div>
+      <a class="guest" href="/app">Continue as guest</a>
+    </section>
+  </main>
+  <footer>RagaPrompt · Recorded Indian classical ragas matched to a mood</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let mode='login';
+function setMode(m){
+  mode=m;
+  $('tLogin').setAttribute('aria-selected',m==='login'); $('tSign').setAttribute('aria-selected',m==='signup');
+  $('go').textContent=m==='login'?'Log in':'Create account';
+  $('uh').hidden=$('ph').hidden=(m==='login');
+  $('p').autocomplete=m==='login'?'current-password':'new-password';
+  $('msg').textContent='';
+}
+$('tLogin').onclick=()=>setMode('login'); $('tSign').onclick=()=>setMode('signup');
+$('navjoin').onclick=e=>{e.preventDefault();setMode('signup');$('u').focus();};
+$('heroLogin').onclick=()=>{setMode('login');setTimeout(()=>$('u').focus(),0);};
+$('eye').onclick=()=>{const s=$('p').type==='password';$('p').type=s?'text':'password';$('eye').textContent=s?'Hide':'Show';$('eye').setAttribute('aria-label',s?'Hide password':'Show password');};
+
+async function call(path,body){
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)});
+  let d={}; try{d=await r.json();}catch(e){}
+  return {ok:r.ok,status:r.status,data:d};
+}
+function err(d,fallback){return (d&&(d.detail||d.error||d.message))?(typeof (d.detail||d.error||d.message)==='string'?(d.detail||d.error||d.message):fallback):fallback;}
+
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const username=$('u').value.trim(), password=$('p').value, msg=$('msg');
+  msg.textContent='';
+  if(!username||!password){msg.textContent='Enter your username and password.';return;}
+  if(mode==='signup'){
+    if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){msg.textContent='Username must be 3 to 20 letters, digits or underscores.';return;}
+    if(password.length<8){msg.textContent='Password must be at least 8 characters.';return;}
+  }
+  $('go').disabled=true;
+  try{
+    if(mode==='signup'){
+      const s=await call('/api/signup',{username,password});
+      if(!s.ok){msg.textContent=err(s.data,'Could not create the account.');return;}
+    }
+    const l=await call('/api/login',{username,password});
+    if(l.ok){location.href='/app';return;}
+    msg.textContent=l.status===404?'Accounts are not set up yet. You can continue as a guest.':err(l.data,'Wrong username or password');
+  }catch(x){
+    msg.textContent='Can’t reach the server. You can continue as a guest.';
+  }finally{$('go').disabled=false;}
+});
+
+/* already logged in? go straight to the player */
+fetch('/api/me',{credentials:'same-origin'}).then(r=>{if(r.ok)location.replace('/app');}).catch(()=>{});
+</script>
+</body>
+</html>

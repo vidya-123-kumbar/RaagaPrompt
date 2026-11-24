@@ -774,6 +774,7 @@
 
   <div class="container">
     <header>
+      <div id="authHeader" style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; min-height: 26px;"></div>
       <h1 class="title">RagaPrompt</h1>
       <p class="subtitle">Text-to-Music Generation with Emotion</p>
     </header>
@@ -1722,6 +1723,42 @@
       }
       isUserScrubbing = false;
     });
+    // Auth status & logout
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/me', { credentials: 'same-origin' });
+        const authHeader = document.getElementById('authHeader');
+        if (!authHeader) return;
+        if (res.ok) {
+          const data = await res.json();
+          authHeader.innerHTML = `
+            <span style="color: var(--text-muted);">Logged in as <strong style="color: var(--accent-gold);">${data.username}</strong></span>
+            <button id="logoutBtn" onclick="handleLogout()" style="background: rgba(212, 162, 76, 0.1); border: 1px solid var(--accent-gold); color: var(--accent-gold); border-radius: 999px; padding: 4px 14px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s;">Log out</button>
+          `;
+        } else {
+          authHeader.innerHTML = `
+            <a href="/login" id="loginLink" style="color: var(--accent-gold); text-decoration: none; font-size: 0.82rem; border: 1px solid var(--card-border); border-radius: 999px; padding: 4px 14px; transition: all 0.2s;">Log in</a>
+          `;
+        }
+      } catch (e) {
+        const authHeader = document.getElementById('authHeader');
+        if (authHeader) {
+          authHeader.innerHTML = `
+            <a href="/login" id="loginLink" style="color: var(--accent-gold); text-decoration: none; font-size: 0.82rem; border: 1px solid var(--card-border); border-radius: 999px; padding: 4px 14px;">Log in</a>
+          `;
+        }
+      }
+    }
+
+    async function handleLogout() {
+      try {
+        await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+      } finally {
+        window.location.href = '/login';
+      }
+    }
+
+    checkAuth();
   </script>
 </body>
 </html>

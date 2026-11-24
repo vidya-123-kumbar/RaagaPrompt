@@ -5,4 +5,5 @@ __pycache__/
 .coverage
 htmlcov/
 ragamatch_23/
-
+raga_users.db
+*.db
