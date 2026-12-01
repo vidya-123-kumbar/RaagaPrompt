@@ -7,3 +7,4 @@ htmlcov/
 ragamatch_23/
 raga_users.db
 *.db
+printf "__pycache__/\n*.pyc\n.env\nvenv/\n.venv/\n*.wav\n*.mp3\n*.ckpt\n*.pt\n" > .gitignore
